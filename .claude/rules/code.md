@@ -1,12 +1,34 @@
 # Kod Kuralları
 
-**Durum:** Henüz kod yok. Slice 1 (Adım 6) başlayınca bu dosya dizin düzeni ve CI akışıyla büyür. Build/test komutları [`.claude/stack.md`](../stack.md) içinde tutulur, burada tekrarlanmaz.
+**Durum:** Slice 1 (Adım 6) başladı — dizin düzeni aşağıda. CI akışı kesit kapanışında eklenecek. Build/test komutları [`.claude/stack.md`](../stack.md) içinde tutulur, burada tekrarlanmaz.
 
 ## Ne zaman kod yazılır
 
 Bir dikey kesidin kodu; o kesidin HLD'si ([`docs/04-design/hld.md`](../../docs/04-design/hld.md)), ilgili ADR'leri ve C4 component seviyesi ([`docs/06-c4/c4-model.md`](../../docs/06-c4/c4-model.md)) yazılmadan başlamaz.
 
 **İlk dikey kesit:** telemetri ingest → stream processing → asset state → kural tabanlı uyarı.
+
+## Dizin düzeni
+
+```
+src/
+  ingest-api/      .NET 10 · FR-01..05, B-07
+  operator-api/    .NET 10 · FR-08, FR-09, FR-14, FR-16, FR-17
+  canary/          .NET 10 · C4-05 / H-10
+  stream-jobs/     JVM · tek Maven projesi, üç modül (ADR-0003)
+    rules-core/      saf fonksiyon: (state, reading) → violation?
+    hot-path/        FR-06, FR-07, FR-10..FR-13, FR-15 · H-01, H-03, H-04, H-06
+    late-path/       H-09 · Slice 1: kaydet + say
+deploy/
+  local/           docker-compose + Prometheus/Grafana config
+  k8s/             dikey kesit kapandıktan sonra
+```
+
+Üç satır pazarlık konusu değil:
+
+- **`rules-core` Flink'e bağımlı olamaz.** ADR-0003'ün çıkış maliyetini *Orta*'da tutan tek kısıt bu (*"kural mantığı akış motorundan habersiz saf bir fonksiyon"*) ve ADR onu bir kod review kuralı olarak bırakmıştı; modül sınırı aynı işi derleyiciye yaptırır. `rules-core/pom.xml`'e Flink bağımlılığı girmesi bu kuralın ihlalidir.
+- **İki job tek Maven projesi, iki JAR.** H-09 ayrı *deployment* ister, ayrı *build* istemez.
+- **`deploy/k8s/` sırası gelince doğar.** Lokal compose önce, k8s dikey kesit kapandıktan sonra — bu, *"kesit deployment manifest'i ile kapanır"* kuralından bilinçli bir sapmadır ve kesit kapanışında not düşülür.
 
 ## Dikey kesit neyi birlikte içerir
 

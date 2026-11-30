@@ -9,6 +9,6 @@ Oturumlar arası tek hatırlatıcı. Kısa tutulur — ayrıntı dokümanlarda, 
 **Sıradaki adım:** Adım 6 — Slice 1 kodu (telemetri ingest → stream processing → asset state → kural tabanlı uyarı). Başlamadan önce kodlama tarafının skill/agent/hook yapısı konuşulacak.
 
 **Açık konular:**
-- `.gitignore` → `__pycache__/` eklenmedi; `bote.cpython-314.pyc` repoda duruyor.
+
 - Kural dosyaları eksik/çelişki açısından taranmadı — kullanıldıkça düzeltilecek.
 - B-10 (Analytics Database) bilinçli `TBD`, FR-19 netleşmesini bekliyor.

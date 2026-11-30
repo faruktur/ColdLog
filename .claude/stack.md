@@ -18,11 +18,15 @@ Bir teknoloji hakkında konuşurken **durumu** mutlaka belirtilir: *hipotez*, *�
 | Stream Processing | Apache Flink | **Kabul** — ADR-0003 |
 | Time-Series Storage | PostgreSQL + TimescaleDB | **Öneri** — ADR-0002 (Faz 2) |
 | Analytics Database | — | **Bilinçli TBD** — B-10 |
-| Backend · Frontend · Relational DB · Cache · Orchestration | .NET 10 · Angular 22 · PostgreSQL · Redis · Kubernetes | *hipotez* |
+| Backend (istek karşılayan servisler) | .NET 10 | **Kabul** — ADR-0005 |
+| Relational DB · Cache | PostgreSQL · Redis | *hipotez* — bilinçli olarak ADR yazılmıyor (B-09; `hld.md` §8) |
+| Frontend · Orchestration | Angular 22 · Kubernetes | *hipotez* |
 
 > Bu tablo bir kısaltmadır. Çelişki halinde `project-summary.md` ve ADR'ler geçerlidir.
 
-**Dil notu:** ADR-0003 ile sistem tek dilli değil — backend .NET, kural değerlendirme job'u JVM tarafında. Dil/arayüz seçimi Adım 6'ya bırakıldı.
+**Dil notu:** ADR-0003 ile sistem tek dilli değil — backend .NET, kural değerlendirme job'u JVM tarafında. Dil/arayüz seçimi Adım 6'ya bırakılmıştı; **2026-11-30'da kapandı: Java + Flink DataStream API.** Bu seçim bir ADR'ye bağlanmıyor, çünkü ADR-0003 onu açıkça kendi dışında bıraktı: *"job'un hangi dilde/arayüzde yazılacağı … geri dönüşü ucuz ve seçimi Adım 6'nın implementasyon detayı."*
+
+Elenenler: **PyFlink** — üçüncü bir dil getirir. **Flink SQL** — H-04'ün key başına *processing-time* timer'ını ifade edemez. **.NET** — Flink'in .NET API'si yok; topluluk portu ADR-0003 ③'ün gerekçesiyle elendi (*"sistemin doğruluk mekanizmasını yeniden-yazıma bağlamak"*).
 
 ## Araçlar
 
@@ -34,4 +38,16 @@ Bir teknoloji hakkında konuşurken **durumu** mutlaka belirtilir: *hipotez*, *�
 
 ## Build / test / run
 
-Slice 1 (Adım 6) ile dolacak. Komutlar buraya yazılır; `.claude/rules/code.md` komut tekrarlamaz, buraya atıf verir.
+Dizin düzeni [`.claude/rules/code.md`](rules/code.md) içindedir; o dosya komut tekrarlamaz, buraya atıf verir.
+
+| Ne | Komut | Nerede |
+|---|---|---|
+| .NET build | `dotnet build` | `src/` (tek solution) |
+| .NET test | `dotnet test` | `src/` |
+| JVM build + JAR | `mvn package` | `src/stream-jobs/` |
+| JVM test | `mvn test` | `src/stream-jobs/` |
+| Lokal ortam | *(T0.5'te yazılacak)* | `deploy/local/` |
+
+JVM tarafında build aracı **Maven**: Flink'in resmi archetype'ları ve shade plugin örnekleri Maven üzerinden veriliyor.
+
+> **Sürümler henüz sabitlenmedi.** Flink, JDK, Kafka, PostgreSQL, Redis ve .NET image tag'leri lokal compose ile birlikte doğrulanıp buraya yazılacak (T0.5). Doğrulanmamış sürüm numarası bu dosyaya girmez.
