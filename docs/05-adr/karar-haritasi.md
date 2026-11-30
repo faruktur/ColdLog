@@ -10,6 +10,8 @@ Son iki kolon **Adım 7'de (load test)** dolacak. O an bu dosya şu cümleyi ür
 
 **Kural:** Yeni bir ADR yazıldığında aynı mesajda bu tabloya satırı eklenir. Satırı olmayan ADR, eksik ADR'dir.
 
+**Metrik kolonunun karşılığı:** her metriğin hangi deployable tarafından, hangi tip ve label'larla yayınlandığı [`07-observability/metrik-envanteri.md`](../07-observability/metrik-envanteri.md) içindedir.
+
 **Revize edilen satır silinmez, üstü çizilmez** — neyin değiştiği ve hangi dokümana dayandığı satırın içine yazılır. (Bkz. H-04: ADR-0003, tarama tabanlı stale tespitini geçersiz kıldı.)
 
 ## Kararlar

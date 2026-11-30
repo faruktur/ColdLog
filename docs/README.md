@@ -14,6 +14,7 @@ Klasörler peşin açılmaz, sırası gelince açılır.
 | `04-design/` | High-level design, zaman ve durum modeli, Reading kontratı | Yazıldı (Adım 3) · **ADR-0003 sonrası revize (2026-11-27)** · Reading kontratı eklendi (2026-11-30) · **H-13 sonrası revize (2026-11-30):** §2.1, §2.3, §5.1 |
 | `05-adr/` | Architecture Decision Records | Sürekli — 0001, 0002 *(Öneri)*, 0003 *(Kabul)*, 0004 *(Kabul)*, 0005 *(Kabul)* |
 | `06-c4/` | C4 diyagramları (Level 1 Context + Level 2 Container) | Yazıldı (Adım 5) |
+| `07-observability/` | Metrik envanteri — hangi deployable hangi metriği yayınlıyor | Yazıldı (Adım 6 / T0.4) |
 | `08-validation/` | Load test planı, BOTE tahmini vs ölçülen sonuç | Adım 7 |
 
 ## Çalışma kuralları

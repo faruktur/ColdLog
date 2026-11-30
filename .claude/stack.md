@@ -46,8 +46,10 @@ Dizin düzeni [`.claude/rules/code.md`](rules/code.md) içindedir; o dosya komut
 | .NET test | `dotnet test` | `src/` |
 | JVM build + JAR | `mvn package` | `src/stream-jobs/` |
 | JVM test | `mvn test` | `src/stream-jobs/` |
-| Lokal ortam | *(T0.5'te yazılacak)* | `deploy/local/` |
+| Lokal altyapıyı kaldır | `docker compose up -d --build` | `deploy/local/` |
+| Lokal altyapıyı indir | `docker compose down` *(şema değiştiyse `down -v`)* | `deploy/local/` |
+| Topic listesi | `docker compose logs kafka-init` | `deploy/local/` |
 
 JVM tarafında build aracı **Maven**: Flink'in resmi archetype'ları ve shade plugin örnekleri Maven üzerinden veriliyor.
 
-> **Sürümler henüz sabitlenmedi.** Flink, JDK, Kafka, PostgreSQL, Redis ve .NET image tag'leri lokal compose ile birlikte doğrulanıp buraya yazılacak (T0.5). Doğrulanmamış sürüm numarası bu dosyaya girmez.
+> **Sürümler [`deploy/local/.env`](../deploy/local/.env) içinde tutulur**, bu dosyada değil — doğrulanmamış sürüm numarası buraya girmez, adres girer. O listenin çoğu **teyit edilmemiştir**; ilk `docker compose pull` doğrular. Doğrulanan tek sürüm: Flink 2.3 (flink.apache.org/downloads). Lokal profilin üretimden sapmaları: [`deploy/local/README.md`](../deploy/local/README.md).

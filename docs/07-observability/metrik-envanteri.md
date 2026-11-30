@@ -1,0 +1,97 @@
+# Metrik Envanteri
+
+**Girdiler:** [`05-adr/karar-haritasi.md`](../05-adr/karar-haritasi.md) (Metrik kolonu), [`02-requirements/nfr-slo.md`](../02-requirements/nfr-slo.md) §7 (SLI tanımları), [`04-design/reading-contract.md`](../04-design/reading-contract.md), [`04-design/hld.md`](../04-design/hld.md), ADR-0002..0005
+**Kapsam:** Slice 1'de yayınlanacak her metriğin adı, tipi, label'ı ve **hangi deployable'ın** yayınladığı.
+
+Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adları kodun yayınlayacağı yere bağlar. [`.claude/rules/code.md`](../../.claude/rules/code.md): *"Metrik adı serbest seçim değil, dokümanda verilmiş bir sözdür; değişecekse önce doküman değişir."*
+
+## Kardinalite kuralı — pazarlık konusu değil
+
+> **`asset_id` hiçbir metriğe label olarak girmez.** 100.000 Asset (S-01) × metrik = Prometheus'u yıkacak kardinalite. Asset bazlı sorgu Operator API'nin işi (FR-16), metriklerin değil. İzin verilen label'lar düşük kardinalitelidir: `reason` (4-5 değer), `outcome` (4), `asset_type` (3), `measurement` (3), `rule_id` (5-10 — C-01), `endpoint` (sabit liste).
+
+---
+
+## 1. Kendi kodumuzun yayınladığı metrikler
+
+| Metrik | Tip | Label | Yayınlayan | Dayanak | Slice 1 |
+|---|---|---|---|---|:---:|
+| `fleetstream_ingest_requests_total` | counter | `outcome` | Ingest API | **SLI-02**, B-06 | ✅ |
+| `fleetstream_ingest_duration_seconds` | histogram | — | Ingest API | ADR-0005 (erken uyarı) | ✅ |
+| `fleetstream_ingest_bytes_total` | counter | — | Ingest API | B-05, SAP-01 | ✅ |
+| `fleetstream_ingest_throttled_total` | counter | — | Ingest API | B-07 | ✅ |
+| `fleetstream_ingest_rejected_total` | counter | `reason` | Ingest API | H-12, FR-04/FR-05, kontrat §2.4 | ✅ |
+| `fleetstream_ingest_missing_measurement_total` | counter | `measurement`, `asset_type` | Ingest API | kontrat §2.2 — *aşağıdaki nota bak* | ✅ |
+| `fleetstream_alert_latency_seconds` | histogram | — | Hot Path | **SLI-01**, B-01, L-01 | ✅ |
+| `fleetstream_alerts_created_total` | counter | `rule_id` | Hot Path | B-09, H-01 | ✅ |
+| `fleetstream_outoforder_total` | counter | `reason` | Hot Path | H-03, H-13 | ✅ |
+| `fleetstream_duplicate_total` | counter | — | Hot Path | H-13 | ✅ |
+| `fleetstream_stale_assets` | gauge | — | Hot Path | H-04, FR-11 | ✅ |
+| `fleetstream_stale_suppressed_total` | counter | — | Hot Path | H-04 (yanlış stale fırtınası) | ✅ |
+| `fleetstream_rule_version` | gauge | — | Hot Path | H-05, FR-09 | ✅ |
+| `fleetstream_rule_state_bytes` | gauge | — | Hot Path | B-02, H-06 | ✅ |
+| `fleetstream_projection_lag_seconds` | gauge | — | Hot Path (Redis sink) | H-07 | ✅ |
+| `fleetstream_projection_write_failures_total` | counter | — | Hot Path (Redis sink) | H-07 | ✅ |
+| `fleetstream_latedata_lag_seconds` | gauge | — | Late Path | B-03 | ✅ |
+| `fleetstream_alert_ack_seconds` | histogram | — | Operator API | H-02 (MTTA) | ✅ |
+| `fleetstream_query_duration_seconds` | histogram | `endpoint` | Operator API | **SLI-03**, L-02 | ✅ |
+| `fleetstream_canary_alert_age_seconds` | gauge | — | **Canary** | **SLI-04**, H-10, A-03 | ✅ |
+| `insert_duration_seconds` | histogram | — | *(Faz 2 — TSDB yazıcısı)* | ADR-0002 | ❌ |
+
+### Label değerleri
+
+| Label | Değerler | Nerede tanımlı |
+|---|---|---|
+| `outcome` | `ok` (2xx, < 1 sn) · `slow` (2xx, ≥ 1 sn) · `rejected` (4xx — **SLI-02'den hariç**) · `error` (5xx) | **Burada tanımlandı** — nfr-slo SLI-02 *"1 sn içinde 2xx dönen istek oranı, 4xx hariç"* diyor; o oranın hesaplanabilmesi için bu dört kova gerekiyor |
+| `reason` (rejected) | `schema` · `range` · `too_old` (FR-05) · `future_event_time` (H-12) | kontrat §2.4 |
+| `reason` (outoforder) | `older_event_time` · `same_time_different_id` | `hld.md` §2.3 |
+| `endpoint` | `asset-state` · `asset-list` · `alerts` | SLI-03 `asset-state`'i isimle istiyor (nfr-slo §7) |
+| `measurement` | `temperatureC` · `humidityPct` · `speed` | kontrat §1, şema CHECK |
+| `asset_type` | `Truck` · `AirCargo` · `ReeferContainer` | glossary, şema CHECK |
+
+### İki metrik hakkında dürüst not
+
+**`fleetstream_ingest_missing_measurement_total`'ın `karar-haritasi.md`'de satırı yok** ve bu bilinçli: o tablo *kararların* sinyallerini tutuyor, bu metrik ise bir **boşluğun** ölçümü (kontrat §6: beklenen sensörün eksik olması alarm üretmiyor ve FR-11 bunu yakalamıyor). Karar doğduğunda tabloya satırı da doğar.
+
+**`insert_duration_seconds` prefix'siz** — ADR-0002'de böyle yazılı. ADR *Öneri* durumunda ve bileşen Faz 2'de olduğu için düzeltilmedi; Faz 2'de yazılırken `fleetstream_` prefix'i ile uyumlanacak. Bugün yayınlanan hiçbir metrik etkilenmiyor.
+
+---
+
+## 2. Platform ve exporter metrikleri — bizim kodumuz yayınlamaz
+
+| Metrik | Kaynak | Dayanak | Slice 1 |
+|---|---|---|:---:|
+| `kafka_consumergroup_lag` | kafka-exporter | B-04, H-08, ADR-0003/0004 | ✅ |
+| `kafka_under_replicated_partitions` | kafka-exporter | ADR-0004 | ⚠️ *lokalde anlamsız — RF 1* |
+| broker disk kullanımı, partition skew | kafka-exporter / node | ADR-0004, SAP-01 | ✅ |
+| `flink_checkpoint_duration` | Flink Prometheus reporter | ADR-0003 | ✅ |
+| `flink_backPressuredTimeMsPerSecond` | Flink reporter | ADR-0003, H-08 | ✅ |
+| `flink_state_size` | Flink reporter | H-06 | ✅ |
+| `flink_numRestarts`, `flink_jobmanager_*` | Flink reporter | H-09 | ✅ |
+| PostgreSQL uptime | postgres-exporter | H-08 | ✅ |
+| pod CPU kullanımı | cAdvisor / kubelet | B-08, ADR-0005 | ⚠️ *k8s sonrası; lokalde `docker stats`* |
+
+> **Flink metrik adları kısaltmadır.** `karar-haritasi.md`'de `flink_checkpoint_duration` yazan şeyin Prometheus'taki tam adı reporter'ın ürettiği uzun biçimdir (`flink_jobmanager_job_lastCheckpointDuration` mertebesinde). Tam adlar T2.2'de reporter konfigürasyonu yazılırken bu dosyaya işlenecek — **kendi kodumuzun metrik adları için verilen söz, platform metriklerinin adları için verilemez.**
+
+---
+
+## 3. Hangi deployable neyi yayınlıyor — tek bakışta
+
+| Deployable | Metrik sayısı | Taşıdığı SLI |
+|---|:---:|---|
+| Ingest API | 6 | SLI-02 |
+| Hot Path Job | 10 | SLI-01, SLI-04 (dolaylı) |
+| Late Path Job | 1 | *(SLO yok — bilinçli boşluk, B-03/H-03)* |
+| Operator API | 2 | SLI-03 |
+| Canary | 1 | **SLI-04** |
+
+**Dört SLI'ın dördü de dört farklı deployable'dan geliyor.** Bu tesadüf değil, C4 §4.2'nin (ayrı container) ve §4.5'in (canary'nin ayrı olması) doğal sonucu: tek bir bileşen çökse bile diğer SLI'lar ölçülmeye devam eder.
+
+---
+
+## 4. Açık kalan
+
+| Konu | Durum |
+|---|---|
+| Histogram bucket'ları | **Tanımlanmadı.** `fleetstream_alert_latency_seconds` L-01'in p99 ≤ 5 sn'sini ölçecek, yani bucket'lar 5 sn çevresinde yoğunlaşmalı; `fleetstream_query_duration_seconds` L-02'nin 200 ms'ini. Bucket seçimi T2.2'de, panellerle birlikte. |
+| Scrape aralığı | T0.5'te Prometheus config'inde; SLI pencereleri 5 dk'lık kovalar (nfr-slo §7) olduğu için 15 sn mertebesi yeterli. |
+| `fleetstream_stale_assets`'in hesaplanma yeri | Gauge'ı hot path yayınlıyor ama değer **job-wide** (tüm key'lerin toplamı); paralel TaskManager'larda her instance kendi payını yayınlar ve Prometheus tarafında `sum()` gerekir. T3.4'te doğrulanacak. |

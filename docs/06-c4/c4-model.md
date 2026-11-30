@@ -98,7 +98,7 @@ flowchart TB
 | **Late Path Job** | Flink, ayrı deployment | Sıra dışı okumaları kaydet + say (Slice 1); Faz 2'de yeniden değerlendirme | Slice 1'de yok | hacim nadir | **SLO yok — bilinçli boşluk** (B-03/H-03) |
 | **Operator API** | .NET 10 | FR-16/17 okuma; FR-08/09 kural CRUD; FR-14 acknowledge | yok | dispatcher sayısı (~50) | **A-02 %99,5**, L-02, SLI-03 |
 | **Asset State Projection** | Redis | Query için son-durum görünümü (H-07) | 30 MB, **türetilmiş** | 20.000 yazma + 5.000 okuma/sn (§2.9) | A-02'ye dahil |
-| **Operational DB** | PostgreSQL | Alert (+ exclusion constraint), Rule, Asset registry | küçük (§2.11: 2.500 Alert/gün) | yok | A-03'e dahil — bkz. §4.4 |
+| **Operational DB** | PostgreSQL | Alert (+ exclusion constraint), Rule, Asset registry *(2026-11-30: registry Slice 1'de açılmadı — onu okuyan bileşen yok; gerekçe `deploy/local/initdb/01-schema.sql` sonunda)* | küçük (§2.11: 2.500 Alert/gün) | yok | A-03'e dahil — bkz. §4.4 |
 | **Metrics & Dashboards** | Prometheus + Grafana | SLI-01..04 ve ADR'lerin erken uyarı sinyalleri | — | — | ölçümün kendisi (Adım 6) |
 | *Time-Series Store* | TimescaleDB | Cold path (R-01/R-02) | ~3 TB | — | *Faz 2 — ADR-0002 **Öneri*** |
 | *Web UI* | Angular 22 | Harita, grafik, Alert ekranı | — | — | *Faz 2* |

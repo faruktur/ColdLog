@@ -1,0 +1,29 @@
+# FleetStream — lokal Prometheus konfigürasyonu
+#
+# Scrape aralığı 15 sn: SLI pencereleri 5 dk'lık kovalar (nfr-slo.md §7), yani bu
+# çözünürlük yeterli. Metriklerin tam listesi: docs/07-observability/metrik-envanteri.md
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # ADR-0003'ün erken uyarı sinyalleri: checkpoint süresi, back-pressure, state, restart
+  - job_name: flink
+    static_configs:
+      - targets: ['flink-jobmanager:9249', 'flink-taskmanager:9249']
+
+  # B-04 / H-08 / ADR-0003: consumer lag
+  - job_name: kafka
+    static_configs:
+      - targets: ['kafka-exporter:9308']
+
+  # Kendi servislerimiz. Katman 1 ve 2'de doğacak; o zamana kadar bu hedefler
+  # DOWN görünür — bilinçli, hedef listesini sonradan hatırlamak zorunda kalmamak için.
+  - job_name: fleetstream
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 'ingest-api:8080'       # T1.1
+          - 'operator-api:8080'     # T1.5
+          - 'canary:8080'           # T2.1
