@@ -15,12 +15,12 @@ Bir konuya dokunuyorsan, o satırdaki dosyaların **tamamı** okunur. Tek dosyay
 | Çalıştığın konu | Birlikte okunacaklar |
 |---|---|
 | Gereksinim, SLO, kapsam | [`02-requirements/nfr-slo.md`](docs/02-requirements/nfr-slo.md) · [`functional.md`](docs/02-requirements/functional.md) · [`out-of-scope.md`](docs/02-requirements/out-of-scope.md) |
-| Kapasite, sayı, büyüklük | [`03-capacity/bote-model.md`](docs/03-capacity/bote-model.md) · [`bote.py`](docs/03-capacity/bote.py) |
-| Tasarım, akış, bileşen | [`04-design/hld.md`](docs/04-design/hld.md) · [`06-c4/c4-model.md`](docs/06-c4/c4-model.md) |
+| Kapasite, sayı, büyüklük | [`03-capacity/bote-model.md`](docs/03-capacity/bote-model.md) · [`bote.py`](docs/03-capacity/bote.py) · [`03-capacity/bote-sapmalar.md`](docs/03-capacity/bote-sapmalar.md) |
+| Tasarım, akış, bileşen | [`04-design/hld.md`](docs/04-design/hld.md) · [`06-c4/c4-model.md`](docs/06-c4/c4-model.md) · [`04-design/reading-contract.md`](docs/04-design/reading-contract.md) |
 | Mimari karar (yeni / revizyon) | [`05-adr/karar-haritasi.md`](docs/05-adr/karar-haritasi.md) · [`05-adr/template.md`](docs/05-adr/template.md) · ilgili ADR · [`.claude/rules/docs.md`](.claude/rules/docs.md) |
 | Terim, isimlendirme | [`01-project-info/glossary.md`](docs/01-project-info/glossary.md) |
 | Teknoloji seçimi, araç | [`.claude/stack.md`](.claude/stack.md) · ilgili ADR |
-| Kod (Slice 1) | [`04-design/hld.md`](docs/04-design/hld.md) · ADR-0003 · ADR-0004 · [`.claude/rules/code.md`](.claude/rules/code.md) |
+| Kod (Slice 1) | [`04-design/hld.md`](docs/04-design/hld.md) · [`04-design/reading-contract.md`](docs/04-design/reading-contract.md) · ADR-0003 · ADR-0004 · ADR-0005 · [`.claude/rules/code.md`](.claude/rules/code.md) |
 | Load test, doğrulama | [`05-adr/karar-haritasi.md`](docs/05-adr/karar-haritasi.md) (son iki kolon) · [`03-capacity/bote-model.md`](docs/03-capacity/bote-model.md) |
 
 ## Kural dosyaları

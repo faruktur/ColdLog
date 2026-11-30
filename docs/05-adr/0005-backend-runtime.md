@@ -51,7 +51,7 @@ Masadaki hiçbir platform bu yükte mertebe farkı üretmiyor ve 9 pod rakamı p
 | | |
 |---|---|
 | **Maliyet** | **Yüksek** (>1 ay) — üç servisin yeniden yazımı. Veri göçü gerekmez (servisler stateless), ama kod göçü tamdır. ADR-0003'ün saf fonksiyon kısıtı buraya yardım etmiyor: o kısıt kural mantığını korur, HTTP katmanını korumaz. |
-| **Erken uyarı sinyali** | ① Tepe yükte ingest pod CPU'su B-08'in headroom'unu (%50) yiyorsa; ② ingest tarafının L-01 bütçesinden aldığı pay beklenenden büyükse (`fleetstream_ingest_requests_total` + istek süresi histogramı). |
+| **Erken uyarı sinyali** | ① Tepe yükte ingest pod CPU'su B-08'in headroom'unu (%50) yiyorsa; ② ingest tarafının L-01 bütçesinden aldığı pay beklenenden büyükse. Metrikler: **`fleetstream_ingest_duration_seconds`** (histogram — süre dağılımı) ve SLI-02'nin `fleetstream_ingest_requests_total{outcome}` sayacı (oran). *(2026-11-30: ikinci metriğin adı "istek süresi histogramı" olarak yazılmıştı; `code.md` adlandırma kuralı gereği ad verildi — karar değişmedi.)* |
 
 ### Sinyalin ölçülebilir ama atfedilemez olması
 

@@ -14,7 +14,7 @@ Bu doküman BOTE'nin (Adım 2) **tek girdi kaynağıdır**. Buradaki her sayı `
 | S-02 | Asset başına Reading sıklığı | 1 / 5 saniye | Varsayım: sıcaklık yavaş değişir ama konum takibi için 5 sn makul çözünürlük. |
 | S-03 | Ortalama ingest hızı | ~20.000 event/sn | Türetilmiş: S-01 / S-02 |
 | S-04 | Günlük event sayısı | ~1,73 milyar | Türetilmiş: S-03 × 86.400 |
-| S-05 | Tepe faktörü | Adım 2'de belirlenecek | BOTE varsayımı; `03-capacity/assumptions.md`'de gerekçelendirilecek |
+| S-05 | Tepe faktörü | **×2** | BOTE'de kapandı *(satır 2026-11-30'da güncellendi — önceki hâli: "Adım 2'de belirlenecek")*: yakalama süresi ≈ kesinti süresi — `03-capacity/bote-model.md` §2.8, B-06 |
 
 ## 2. Gecikme (latency)
 
@@ -55,7 +55,7 @@ Bu doküman BOTE'nin (Adım 2) **tek girdi kaynağıdır**. Buradaki her sayı `
 |---|---|---|---|
 | R-01 | Ham Reading retention | 90 gün | Varsayım: operasyonel inceleme ve müşteri itirazları için yeterli pencere |
 | R-02 | Downsampled veri retention | 1 yıl | Varsayım |
-| R-03 | Downsampling çözünürlüğü | Adım 3'te belirlenecek (5 dk / 1 saat kovaları) | Tasarım kararı |
+| R-03 | Downsampling çözünürlüğü | **Faz 2'ye ertelendi** *(2026-11-30 notu — önceki hâli: "Adım 3'te belirlenecek (5 dk / 1 saat kovaları)")* | Adım 3 bu sayıyı belirlemedi; downsampling (FR-21) Faz 2'ye bırakıldı — `04-design/hld.md` §9. Açık kalem. |
 
 ## 6. Kapsam ve model kısıtları
 
@@ -75,6 +75,7 @@ Bir SLO, SLI'ı yazılmadan **ölçülemez bir niyettir**. Her satır kodun hang
 | **SLI-02** | A-01 | 1 sn içinde 2xx dönen ingest isteği oranı | Tüm ingest istekleri; **4xx hariç** (geçersiz payload sunucunun hatası değil) | 30 gün | `fleetstream_ingest_requests_total{outcome}` |
 | **SLI-03** | L-02 | Canlı Asset durumu endpoint'inin yanıt süresi | Tüm başarılı sorgular | p95, 5 dk'lık kovalar | `fleetstream_query_duration_seconds{endpoint="asset-state"}` |
 | **SLI-04** | A-03 | **Canary Asset'in** son Alert'inin yaşı | Sürekli ihlal üreten 1 sentetik Asset | Sürekli; ihlal = yaş > 60 sn | `fleetstream_canary_alert_age_seconds` |
+| **—** | L-03, L-04 | *(SLI yazılmadı)* | Faz 2 sorguları (FR-18, FR-19); ikisi de Slice 1'de var olmayan bir depolamaya bakıyor | — | *(**bilinçli boşluk** — 2026-11-30: SLO'su olup SLI'ı olmayan iki satır; depolama kararı düştüğünde yazılacak)* |
 
 ### SLI-01'in filtresi neden zorunlu
 

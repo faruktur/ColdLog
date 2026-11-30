@@ -9,9 +9,9 @@ Klasörler peşin açılmaz, sırası gelince açılır.
 | Klasör | İçerik | Durum |
 |---|---|---|
 | `01-project-info/` | Proje özeti, glossary (ubiquitous language) | Başlandı |
-| `02-requirements/` | Fonksiyonel gereksinimler, sayısal NFR/SLO tablosu, out-of-scope | Yazıldı (Adım 1) |
-| `03-capacity/` | BOTE kapasite modeli, varsayımlar ve kaynakları | Yazıldı (Adım 2) |
-| `04-design/` | High-level design, zaman ve durum modeli | Yazıldı (Adım 3) · **ADR-0003 sonrası revize (2026-11-27)** |
+| `02-requirements/` | Fonksiyonel gereksinimler, sayısal NFR/SLO tablosu, out-of-scope | Yazıldı (Adım 1) · **sarkan satırlar kapatıldı (2026-11-30):** S-05, R-03, L-03/L-04 SLI boşluğu |
+| `03-capacity/` | BOTE kapasite modeli, varsayımlar ve kaynakları, **sapma notları** | Yazıldı (Adım 2) · BOTE **sabit**; sapmalar `bote-sapmalar.md`'de (2026-11-30) |
+| `04-design/` | High-level design, zaman ve durum modeli, Reading kontratı | Yazıldı (Adım 3) · **ADR-0003 sonrası revize (2026-11-27)** · Reading kontratı eklendi (2026-11-30) |
 | `05-adr/` | Architecture Decision Records | Sürekli — 0001, 0002 *(Öneri)*, 0003 *(Kabul)*, 0004 *(Kabul)*, 0005 *(Kabul)* |
 | `06-c4/` | C4 diyagramları (Level 1 Context + Level 2 Container) | Yazıldı (Adım 5) |
 | `08-validation/` | Load test planı, BOTE tahmini vs ölçülen sonuç | Adım 7 |

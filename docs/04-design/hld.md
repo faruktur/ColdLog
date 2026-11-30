@@ -228,6 +228,8 @@ ADR-0003 ⑤'i (*state uzak bir store'da — Redis*) tam bu gerekçeyle reddetti
 
 > **Karar (H-06): her iki state türü de akış motorunun yönetilen keyed state'inde durur.** Kalıcılık, rebalance ve restore ADR-0003'ün satın aldığı mekanizmalardır. Sonuç: **hot path'in Kafka dışında hiçbir veri bağımlılığı yoktur** — Alert yazımı hariç.
 
+**Asset Type nereden geliyor (H-11, 2026-11-30).** Kural tanımı Asset Type bazlı olduğu için (FR-08, C-01) hot path her Reading'de Asset'in type'ını bilmek zorunda; bu eşleme bu dokümanda yazılı değildi. `assetType` Reading payload'ında taşınıyor ([`reading-contract.md`](reading-contract.md) §3), dolayısıyla yukarıdaki söz korunuyor — kabul edilen bedel, Asset Type'ın sistemin kaydı değil **cihazın beyanı** olması.
+
 **Neden stale tespiti `ingest_time`'a bakıyor** (değişmedi): stale, *verinin gelmemesi* demek — bu bir processing-time olgusu. `event_time` kullanılırsa, 24 saatlik buffer'ını boşaltan bir cihaz "stale" görünmeye devam eder, çünkü işlediği veri eski. Yanlış sinyal olurdu.
 
 ### 5.2 Stale Asset (FR-11) — tarama değil, key başına timer

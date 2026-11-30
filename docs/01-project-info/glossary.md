@@ -12,6 +12,7 @@ Bu listedeki terimler kodda, dokümanlarda ve diyagramlarda **aynı** şekilde k
 | **Asset Type** | `Truck` / `AirCargo` / `ReeferContainer`. Hangi sensörlerin beklendiğini ve hangi kuralların uygulanabilir olduğunu belirler (bir kamyonda kargo nemi yoktur). |
 | **Device** | Asset üzerindeki, telemetri üreten donanım. Ack alamadığında Reading'i kendinde tutar ve yeniden gönderir — yani sistemin ilk buffer'ı. İlk kesitte Asset ↔ Device ilişkisi **1:1** (`../02-requirements/nfr-slo.md` C-03); çoklu device faz 2. |
 | **Reading** | Tek bir zaman damgalı ölçüm seti: konum, hız, sıcaklık, nem. Sistemin ingest ettiği atomik veri birimi. |
+| **Event ID** | Device'ın her Reading'e verdiği benzersiz kimlik (`eventId`). Retry'da **aynı kalır** — FR-02 idempotency'sinin ve duplicate ↔ sıra dışı ayrımının dayanağı (`../04-design/reading-contract.md` §1). |
 | **Telemetry** | Reading'lerin bütünü; alan adı olarak kullanılır (örn. "telemetry ingest"). |
 | **Asset State** | Bir Asset'in **son bilinen** durumu: son konum, son ölçümler, son görülme zamanı, aktif alert'ler. Sorgu için tutulan türetilmiş veri; kaynak değil. |
 | **Cold Chain** | Kargonun üretimden teslime kadar belirli sıcaklık aralığında tutulması gereken taşıma zinciri. |
@@ -36,6 +37,7 @@ Bu listedeki terimler kodda, dokümanlarda ve diyagramlarda **aynı** şekilde k
 | **Cold Path** | Reading'lerin kalıcı depolamaya yazılıp sonradan analitik sorgulandığı, gecikmeye toleranslı yol. |
 | **Event-time** | Reading'in **cihazda ölçüldüğü** an. Kural değerlendirmesinin dayanması gereken zaman. |
 | **Processing-time** | Reading'in sunucuda **işlendiği** an. Event-time ile arasındaki fark, mobil varlıklarda şebeke kaybı nedeniyle saatlere çıkabilir. |
+| **Ingest-time** | Reading'in Ingest API tarafından kabul edildiği an (`ingestTime`). Event-time ile farkı *"geç mi geldi"* kararını ve SLI-01'in filtresini belirler; stale tespiti (FR-11, H-04) buna bakar, event-time'a değil. Cihazdan gelirse yok sayılır (`../04-design/reading-contract.md` §1). |
 | **Out-of-order** | **Geç gelen veri ile aynı şey değil** (HLD §2.1). *Geç ama sıralı:* event-time eski, ama o Asset için daha yenisi henüz işlenmedi — cihazın buffer'ını boşaltması; hot path normal işler, maliyeti sıfır. *Sıra dışı (out-of-order):* event-time, o Asset için **zaten işlenmiş** bir okumadan eski — retry veya cihaz saat düzeltmesi; geçmişin yeniden hesaplanmasını gerektirir. Slice 1'de ölçülür, değerlendirilmez. |
 | **Watermark** | Stream processing'in *"bu event-time'dan öncesi için tüm veri geldi sayıyorum"* dediği sınır. Geç gelen veriyle ne yapılacağını belirler. |
 | **Idempotency** | Aynı Reading'in iki kez işlenmesinin sonucu değiştirmemesi. At-least-once delivery altında zorunlu. |
