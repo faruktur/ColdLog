@@ -3,7 +3,7 @@
 **Girdiler:** `02-requirements/functional.md` FR-01..FR-05, `02-requirements/nfr-slo.md` D-02/D-03/C-01/C-02/C-03, `03-capacity/bote-model.md` §2.1–2.3, `04-design/hld.md` §1/§2, `01-project-info/glossary.md`
 **Kapsam:** Device'ın yazdığı tek bir Reading'in alanları, geçerlilik kuralları ve kimin ne koyduğu. Üç bileşenin (Ingest API, hot path, late path) ortak dili budur.
 
-Bu doküman **şemayı** tanımlar. Aynı okumanın tekrar işlenmesinin nasıl ayırt edileceği (duplicate ↔ sıra dışı) şemanın değil state mantığının konusudur ve `hld.md` §2.3'ün revizyonuna bırakıldı.
+Bu doküman **şemayı** tanımlar. Aynı okumanın tekrar işlenmesinin nasıl ayırt edileceği (duplicate ↔ sıra dışı) şemanın değil state mantığının konusu; [`hld.md`](hld.md) §2.3'te karara bağlandı (**H-13**): `eventTime` eşitliği + `eventId` eşitliği.
 
 ---
 

@@ -63,7 +63,8 @@ Gereksinim dokümanlarında ikisini aynı kelimeyle (*late data*) andık. HLD'de
 | | Tanım | Ne zaman olur | Maliyeti |
 |---|---|---|---|
 | **Geç ama sıralı**<br/>*(late, in-order)* | `event_time` eski, ama o Asset için daha yenisi **henüz işlenmedi** | Kesinti sonrası cihazın 24 saatlik buffer'ını boşaltması | **Sıfır.** Hot path normal işler. |
-| **Sıra dışı**<br/>*(out-of-order)* | `event_time`, o Asset için **zaten işlenmiş** bir okumadan eski | Retry, kısmi ack, cihaz saat düzeltmesi | Yüksek — geçmişin yeniden hesaplanmasını gerektirir |
+| **Sıra dışı**<br/>*(out-of-order)* | `event_time`, o Asset için **zaten işlenmiş** bir okumadan eski | Cihaz saat düzeltmesi, kısmi ack *(2026-11-30: "retry" bu hücreden çıktı — ardışık retry artık alttaki Duplicate satırında, §2.3 / H-13)* | Yüksek — geçmişin yeniden hesaplanmasını gerektirir |
+| **Duplicate**<br/>*(aynı Reading tekrar)* | `event_time` **ve** `eventId` son işlenenle aynı | Cihaz ack'i kaybedip aynı Reading'i yeniden göndermesi (D-02) | **Sıfır** — state güncellenmez, kural değerlendirilmez, ayrıca sayılır (§2.3) |
 
 **Bu ayrımı mümkün kılan şey C-03 (Asset ↔ Device 1:1) ve cihazın FIFO buffer'ı.** Tek cihaz, tek kuyruk, sırayla boşaltıyor — dolayısıyla 24 saatlik bir backlog hot path'e **sırayla** gelir. Asset state monoton ilerler, kurallar doğru değerlendirilir, üretilen Alert'ler `event_time`'ı geçmişe ait olduğu için **kendiliğinden geriye dönüktür.**
 
@@ -83,18 +84,52 @@ W = 30 sn (anlamlı bir pencere) →  L-01 altı kat ihlal edilir
 
 Bu, kararın bedelini net bir cümleye indiriyor: *5 saniyelik alarm hedefini seçtiğimiz an, sıra dışı veriyi hot path'te işleyemeyeceğimizi de seçmiş oldum.*
 
-### 2.3 Sıra dışı okuma ne oluyor
+### 2.3 Sıra dışı okuma ve duplicate ne oluyor
 
 ```
-kural motoru, Asset'in keyed state'indeki last_event_time ile karşılaştırır
-(aynı key, aynı operator — event başına uzak okuma yok, bkz. §5.1):
+kural motoru, Asset'in keyed state'indeki last_event_time VE last_event_id ile
+karşılaştırır (aynı key, aynı operator — event başına uzak okuma yok, bkz. §5.1):
 
-  reading.event_time >  last_event_time  →  normal akış (geç olsa bile)
-  reading.event_time <= last_event_time  →  SIRA DIŞI:
+  event_time >  last_event_time                    →  normal akış (geç olsa bile)
+
+  event_time == last_event_time
+    && eventId == last_event_id                    →  DUPLICATE (FR-02):
+        1. Asset state GÜNCELLENMEZ (zaten aynı değer)
+        2. kural DEĞERLENDİRİLMEZ
+        3. stale timer YENİLENİR — duplicate de cihazın konuştuğunun kanıtı (§5.2)
+        4. outoforder topic'ine YAZILMAZ: duplicate bir anomali değil,
+           D-02'nin (at-least-once) beklenen sonucu
+        5. metrik artar: fleetstream_duplicate_total
+
+  diğer (event_time <= last_event_time)            →  SIRA DIŞI:
         1. Asset state GÜNCELLENMEZ (FR-07)
         2. telemetry.readings.outoforder topic'ine yazılır
-        3. metrik artar: outoforder_total{reason}
+        3. metrik artar: fleetstream_outoforder_total{reason}
+             reason=older_event_time         → event_time geçmişe ait
+             reason=same_time_different_id   → aynı an, farklı eventId (nadir)
 ```
+
+> **Revizyon 2026-11-30 (H-13): duplicate, sıra dışı okumadan ayrıldı.** Önceki hâlinde koşul
+> `event_time <= last_event_time` tek kolluydu ve cihaz retry'ı (D-02'nin kaçınılmaz sonucu)
+> `outoforder_total`'a düşüyordu — H-03 o metriği *"Slice 1'in ilk bilinmeyeni"* ilan ettiği için
+> kovanın karışık olması ölçümü yorumlanamaz kılıyordu.
+>
+> **Bu bir doğruluk düzeltmesi değil.** Duplicate'in zararsızlığını zaten H-01 garanti ediyor
+> (§3.3: aralık modeli + exclusion constraint), ve streak `event_time − streak_start` ile
+> ölçüldüğü için aynı okumanın iki kez işlenmesi streak'i de yanlış ilerletmiyordu. Kazanç
+> iki yerde: **ölçümün temizlenmesi** ve FR-02'nin kodda **görünür** hale gelmesi.
+>
+> **Tek bir `last_event_id` neden yeterli.** Tutulan tek kimlik yalnızca *ardışık* duplicate'i
+> yakalar; yakalaması gereken de bu: ① cihaz retry'ı ardışıktır — FIFO buffer + Asset↔Device
+> 1:1 (C-03, §2.1), cihaz ack alamadığı okumayı yeniden gönderir, sonrakine geçmez;
+> ② consumer replay'i state'te hiç görünmez — checkpoint state ile offset'i **birlikte** geri
+> sarar (ADR-0003), offset geriye gidince `last_event_time` da geriye gider ve replay edilen
+> okumalar yeniden normal akış olur. Son N kimliği tutmaya (sliding window, bloom filter)
+> gerek kalmıyor.
+>
+> **Kalan sınır:** FIFO varsayımı bozulursa (çoklu device, batch gönderim) non-ardışık
+> duplicate sıra dışı sayılır ve `fleetstream_outoforder_total` yeniden şişer. İkisi de şu an
+> kapsam dışı (C-03), ama bu satır o günün adresi.
 
 | Faz | Sıra dışı okumaya ne yapılır |
 |---|---|
@@ -212,7 +247,7 @@ Bu dokümanın ilk hâlindeki hata buradaydı: *state* kelimesi iki farklı şey
 
 | | İçeriği | Kim yazar | Kim okur | Boyut (BOTE §2.4) |
 |---|---|---|---|---|
-| **Asset son-durum state**<br/>*(FR-06, FR-07)* | `last_event_time`, `last_ingest_time`, lat, lon, speed, temp, humidity | kural motoru, her okumada | kural motoru (sıra dışı tespiti §2.3, stale timer §5.2); Query API **projeksiyon üzerinden** (§5.3) | 100 B × 100K ≈ 10 MB |
+| **Asset son-durum state**<br/>*(FR-06, FR-07)* | `last_event_time`, **`last_event_id`** *(2026-11-30, H-13)*, `last_ingest_time`, lat, lon, speed, temp, humidity | kural motoru, her okumada | kural motoru (sıra dışı tespiti §2.3, stale timer §5.2); Query API **projeksiyon üzerinden** (§5.3) | 100 B × 100K ≈ 10 MB *(+ `last_event_id`: 16 B × 100K ≈ 1,6 MB — BOTE §2.4'ün 100 B'ında yoktu; sapma kaydı `03-capacity/bote-sapmalar.md` SAP-02)* |
 | **Kural değerlendirme state**<br/>*(B-02)* | kural başına `streak_start` + `fired` bayrağı | kural motoru, her okumada | yalnız kural motoru | 16 B × 7 × 100K ≈ 11 MB |
 
 **Neden ikisi aynı yerde durmak zorunda:** ikisi de `assetId` ile keyed ve ikisi de **aynı event'in işlenmesi sırasında** okunup yazılıyor.

@@ -65,3 +65,36 @@ Broker disk planı ~7 TB üzerine kurulduysa **%37'lik bir pay eksiktir.** Bu bi
 ### Ölçüm notu
 
 Yukarıdaki sayılar **türetilmiş**, ölçülmüş değil: alan boyutları kontrat §4'ün alan-alan toplamından, aşağı akış BOTE §2.2–2.3'ün formüllerinden geliyor. Gerçek ortalama payload boyutu Adım 7'de `fleetstream_ingest_bytes_total / fleetstream_ingest_requests_total` ile ölçülecek ve bu satıra üçüncü bir değer olarak eklenecek.
+
+---
+
+## SAP-02 — Hot path state: ~25 MB → ~26,6 MB (+%6,4)
+
+| | |
+|---|---|
+| **Tür** | Kapsam |
+| **BOTE'nin değeri** | ~25 MB — [`bote-model.md`](bote-model.md) §2.4 (model a) |
+| **Bugünkü değer** | ~26,6 MB — [`04-design/hld.md`](../04-design/hld.md) §5.1 |
+| **Sapma** | **+%6,4** |
+| **İlişkili maddeler** | **B-02** (kural state), **H-06** (iki state türü tek yerde), **H-13** (duplicate ayrımı), **ADR-0003** (state'in şekil analizi) |
+| **Etkilenen BOTE bölümleri** | §2.4 state boyutu · §2.6 CPU (etkilenmiyor) |
+| **Kararı değiştiriyor mu** | **Hayır** |
+| **Tarih** | 2026-11-30 |
+
+### Sebep
+
+H-13, duplicate okumayı sıra dışı okumadan ayırabilmek için Asset başına son `eventId`'nin hatırlanmasını gerektiriyor:
+
+```
+100.000 asset × 16 B (UUID)  ≈  1,6 MB
+```
+
+BOTE §2.4'ün son-durum kalemi Asset başına 100 B varsaymıştı ve o 100 B'ın alan listesi `last_event_time`, `last_ingest_time`, lat, lon, speed, temp, humidity idi — `last_event_id` orada yok. Yani yine bir hesap hatası değil, Adım 2'de var olmayan bir alan.
+
+### Neden ADR-0003'ü açmıyor
+
+ADR-0003'ün kararı state'in **mertebesine** değil **şekline** dayanıyordu: ölçek kaldıraçlarının hepsi birden çekildiğinde 46× (1,2 GB — hâlâ bellekte), kural şekli değiştiğinde 115× (bellekten çıkıyor). +%6,4 birinci kategorinin içinde ve mertebeyi değiştirmiyor.
+
+### Ölçüm notu
+
+**Türetilmiş** sayı. Gerçek state boyutu Adım 7'de `flink_state_size` ve `fleetstream_rule_state_bytes` ile ölçülecek (H-06 satırı) ve bu kayda üçüncü bir değer olarak eklenecek.
