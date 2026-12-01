@@ -52,4 +52,4 @@ Dizin düzeni [`.claude/rules/code.md`](rules/code.md) içindedir; o dosya komut
 
 JVM tarafında build aracı **Maven**: Flink'in resmi archetype'ları ve shade plugin örnekleri Maven üzerinden veriliyor.
 
-> **Sürümler [`deploy/local/.env`](../deploy/local/.env) içinde tutulur**, bu dosyada değil — doğrulanmamış sürüm numarası buraya girmez, adres girer. O listenin çoğu **teyit edilmemiştir**; ilk `docker compose pull` doğrular. Doğrulanan tek sürüm: Flink 2.3 (flink.apache.org/downloads). Lokal profilin üretimden sapmaları: [`deploy/local/README.md`](../deploy/local/README.md).
+> **Sürümler [`deploy/local/.env`](../deploy/local/.env) içinde tutulur**, bu dosyada değil — doğrulanmamış sürüm numarası buraya girmez, adres girer. O liste 2026-12-01'de **teyit edildi** (dokuz servis o tag'lerle ayakta kalktı). Lokal profilin üretimden sapmaları: [`deploy/local/README.md`](../deploy/local/README.md).

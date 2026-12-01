@@ -18,6 +18,6 @@ Lokal ölçek bir kapasite kararı değil, kodlama kolaylığıdır: S-01'in 100
 ## Dikkat
 
 - **Şema değişikliği:** `initdb/*.sql` yalnızca boş bir veri dizininde çalışır. Şemayı değiştirdiysen `docker compose down -v` gerekir, yoksa eski şema sessizce kalır.
-- **Sürümler** [`.env`](.env) içinde ve çoğu **teyit edilmemiş** — ilk `docker compose pull` listeyi doğrular. Doğrulanan tek sürüm Flink 2.3 (flink.apache.org/downloads).
+- **Sürümler** [`.env`](.env) içinde ve 2026-12-01'de **tümü teyit edildi** — dokuz servis bu tag'lerle ayakta kalktı.
 - **Servisler henüz yok.** Bu compose altyapıyı kaldırır; `ingest-api`, `operator-api`, `canary` ve Flink job'ları Katman 1–2'de eklenecek. Prometheus o hedefleri şimdiden tanıyor, bu yüzden `fleetstream` job'u DOWN görünür — beklenen durum.
 - **`deploy/k8s/` henüz yok:** dikey kesit kapandıktan sonra yazılacak. Bu, `code.md`'nin *"kesit deployment manifest'i ile kapanır"* kuralından bilinçli bir sapmadır ve kesit kapanışında not düşülecek.
