@@ -92,11 +92,11 @@ services:
   # Lokalde tek session cluster: job'lar buraya submit edilir. Üretimde iki AYRI
   # application-mode deployment olacak (H-09 / C4-01) — README, sapma 3.
   flink-jobmanager:
-    build: &flink-build
-      context: ./flink
-      args:
-        FLINK_VERSION: ${FLINK_VERSION}
-    image: fleetstream/flink:${FLINK_VERSION}
+    # Prometheus reporter Flink 2.x'te /opt/flink/plugins/metrics-prometheus/ altında
+    # hazır gelir; ayrı image gerekmiyor, FLINK_PROPERTIES ile etkinleştirmek yeterli.
+    # ADR-0003'ün beş erken uyarı sinyalinin dördü (checkpoint süresi, back-pressure,
+    # state boyutu, restart sayısı) bu reporter'dan okunuyor.
+    image: flink:${FLINK_VERSION}
     ports:
       - "8081:8081"            # Flink UI
       - "9249:9249"            # Prometheus reporter
@@ -111,8 +111,7 @@ services:
         condition: service_healthy
 
   flink-taskmanager:
-    build: *flink-build
-    image: fleetstream/flink:${FLINK_VERSION}
+    image: flink:${FLINK_VERSION}
     command: taskmanager
     depends_on:
       - flink-jobmanager
