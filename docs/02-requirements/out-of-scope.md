@@ -18,6 +18,7 @@ Bu doküman, **bilinçli olarak yapmadığımız** şeyleri kaydeder. Amaç ikis
 | Bildirim kanalları (e-posta, SMS, push, webhook) | Alert **üretimi** ilk kesitte var; **dağıtımı** ayrı bir problem (retry, rate limit, kullanıcı tercihleri) ve mimari olarak yeni bir şey öğretmiyor |
 | Alert otomatik resolve (FR-15) | Kararı Adım 3'te verilecek; dedup mantığıyla birlikte tasarlanmalı |
 | Geofence / coğrafi kural türü | Spatial indeksleme ayrı bir problem alanı. Threshold + duration + stale üçlüsü zaten hot path'in tüm zorluğunu içeriyor. |
+| Ingest yolunun optimizasyonu: batch gönderim, HTTP yerine alternatif protokoller (gRPC, MQTT), edge servisleri / bölgesel broker'lar | İlk kesitte **tek Reading / tek HTTP isteği** (`04-design/reading-contract.md`, B-06: tepe 40.000 req/sn ≈ 40.000 event/sn → 1:1). Bunların hiçbiri yeni bir doğruluk problemi açmıyor, hepsi aynı kontratın taşıma biçimi; ölçüm olmadan seçilirlerse neyi kazandıkları da bilinmez. Adım 7 ölçümünden sonra konuşulur. |
 | Çoklu Device desteği (çekici + dorse) | `nfr-slo.md` C-03: 1:1 varsayımı. Asset State'i birden fazla kaynaktan birleştirmek (state merge) ayrı bir karmaşıklık. |
 
 ## Faz 3 — niyet var, tasarımı etkilemiyor

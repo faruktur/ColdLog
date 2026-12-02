@@ -13,6 +13,7 @@ Bir dikey kesidin kodu; o kesidin HLD'si ([`docs/04-design/hld.md`](../../docs/0
 ```
 src/
   ingest-api/      .NET 10 · FR-01..05, B-07
+  ingest-api.tests/  .NET 10 · validator davranış testleri
   operator-api/    .NET 10 · FR-08, FR-09, FR-14, FR-16, FR-17
   canary/          .NET 10 · C4-05 / H-10
   stream-jobs/     JVM · tek Maven projesi, üç modül (ADR-0003)
@@ -29,6 +30,14 @@ deploy/
 - **`rules-core` Flink'e bağımlı olamaz.** ADR-0003'ün çıkış maliyetini *Orta*'da tutan tek kısıt bu (*"kural mantığı akış motorundan habersiz saf bir fonksiyon"*) ve ADR onu bir kod review kuralı olarak bırakmıştı; modül sınırı aynı işi derleyiciye yaptırır. `rules-core/pom.xml`'e Flink bağımlılığı girmesi bu kuralın ihlalidir.
 - **İki job tek Maven projesi, iki JAR.** H-09 ayrı *deployment* ister, ayrı *build* istemez.
 - **`deploy/k8s/` sırası gelince doğar.** Lokal compose önce, k8s dikey kesit kapandıktan sonra — bu, *"kesit deployment manifest'i ile kapanır"* kuralından bilinçli bir sapmadır ve kesit kapanışında not düşülür.
+
+## Kod yapısı — şimdilik sade, kesit kapanışında değerlendirilecek
+
+Slice 1 kodu bilinçli olarak **sade** yazılıyor: Minimal API, endpoint'in akışı tek dosyada; domain katmanı, handler, command/query ayrımı, repository soyutlaması **yok**. Sebep ihtiyaç yokluğu — T1.1'de tek endpoint, tek validator, tek producer var ve bir soyutlama bugün okunacak kodu azaltmıyor, artırıyor.
+
+**Karar: tüm dikey kesit bittikten sonra kod, DDD prensiplerine göre vertical slice + CQRS olarak refactor edilmek üzere değerlendirilecek.** Bu bir plan değil, kesit kapanışının **gündem maddesi**: o an kodun gerçek büyüklüğüne, kaç yerde tekrar olduğuna ve değişikliklerin hangi dosyaları birlikte etkilediğine bakılarak karar verilir. Şimdi yapılmaması da bir karardır — gerekçesiz soyutlama, bu projede gerekçesiz sayı kadar pahalıdır (`core.md` — kural 1 ve 10'un aynı mantığı).
+
+Kodda bu kararın izi, akışın yazıldığı dosyada tek satır `shortcut:` olarak durur.
 
 ## Dikey kesit neyi birlikte içerir
 

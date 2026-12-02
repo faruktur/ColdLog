@@ -48,6 +48,22 @@ Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adlar
 | `measurement` | `temperatureC` · `humidityPct` · `speed` | kontrat §1, şema CHECK |
 | `asset_type` | `Truck` · `AirCargo` · `ReeferContainer` | glossary, şema CHECK |
 
+### Enstrümantasyon kütüphanesi ve ad sapması (2026-12-01, T1.1)
+
+.NET tarafında enstrümantasyon **OpenTelemetry** (`System.Diagnostics.Metrics` + Prometheus exporter). Bedeli bu dosyanın verdiği sözde: exporter adlara kendi kuralını uygular (counter'a `_total` ekler, unit verilmişse birim suffix'i ekler), yani Prometheus'ta görünen ad bu tablodaki addan **suffix seviyesinde** farklı olabilir. Bu sapma bilinçli kabul edildi; karşılığı tek bir ekosistemde (trace + metrik + log) kalmak.
+
+> Kural değişmedi, kapsamı daraldı: **ad gövdesi** (`fleetstream_ingest_requests`) dokümanda verilmiş sözdür ve kodda serbest seçim değil; **suffix** exporter'ın işidir. Tam biçimler aşağıda, `/metrics` çıktısından okunarak yazıldı — tahmin değil.
+
+| Tabloda | `/metrics`'te (2026-12-01, Ingest API'nin çıktısından okundu) |
+|---|---|
+| `fleetstream_ingest_requests_total` | **aynen** — exporter `_total`'ı kendisi ekler, kodda instrument adı suffix'siz yazılır (`fleetstream_ingest_requests`) |
+| `fleetstream_ingest_bytes_total` · `_throttled_total` · `_rejected_total` · `_missing_measurement_total` | **aynen** (aynı kural) |
+| `fleetstream_ingest_duration_seconds` | `_bucket` / `_sum` / `_count` — Prometheus histogram'ının standart üç serisi; ad gövdesi aynen |
+
+**Beklenmeyen tek şey ad değil label oldu:** exporter her seriye `otel_scope_name="FleetStream.IngestApi"` ekliyor. Sabit değer, kardinalite etkisi yok; kaldırmak için view gerekir, gerekmedi.
+
+> Counter'ın adı yalnızca ilk artıştan sonra `/metrics`'te görünür. T1.1 doğrulamasında `fleetstream_ingest_throttled_total` bu yüzden çıktıda yoktu (back-pressure tetiklenmedi) — eksiklik değil.
+
 ### İki metrik hakkında dürüst not
 
 **`fleetstream_ingest_missing_measurement_total`'ın `karar-haritasi.md`'de satırı yok** ve bu bilinçli: o tablo *kararların* sinyallerini tutuyor, bu metrik ise bir **boşluğun** ölçümü (kontrat §6: beklenen sensörün eksik olması alarm üretmiyor ve FR-11 bunu yakalamıyor). Karar doğduğunda tabloya satırı da doğar.
@@ -92,6 +108,6 @@ Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adlar
 
 | Konu | Durum |
 |---|---|
-| Histogram bucket'ları | **Tanımlanmadı.** `fleetstream_alert_latency_seconds` L-01'in p99 ≤ 5 sn'sini ölçecek, yani bucket'lar 5 sn çevresinde yoğunlaşmalı; `fleetstream_query_duration_seconds` L-02'nin 200 ms'ini. Bucket seçimi T2.2'de, panellerle birlikte. |
+| Histogram bucket'ları | **Tanımlanmadı.** `fleetstream_alert_latency_seconds` L-01'in p99 ≤ 5 sn'sini ölçecek, yani bucket'lar 5 sn çevresinde yoğunlaşmalı; `fleetstream_query_duration_seconds` L-02'nin 200 ms'ini. Bucket seçimi T2.2'de, panellerle birlikte. **2026-12-01 (T1.1) ölçümü bunu aciliyete çevirdi:** OpenTelemetry'nin varsayılan kovaları 0–10.000 aralığında (milisaniye için tasarlanmış), bizim birim ise saniye — `fleetstream_ingest_duration_seconds`'ın tüm gözlemleri `le="5"` kovasına düşüyor, yani histogram bugün hiçbir şey ayırt etmiyor. SLI-02 bundan etkilenmiyor (onu `requests_total{outcome}`'ın dört kovası ölçüyor — ayrımın sebebi tam olarak bu), etkilenen ADR-0005'in erken uyarı sinyali. T2.2'de her üç histogram için açık kova listesi (`AddView`) yazılacak. |
 | Scrape aralığı | T0.5'te Prometheus config'inde; SLI pencereleri 5 dk'lık kovalar (nfr-slo §7) olduğu için 15 sn mertebesi yeterli. |
 | `fleetstream_stale_assets`'in hesaplanma yeri | Gauge'ı hot path yayınlıyor ama değer **job-wide** (tüm key'lerin toplamı); paralel TaskManager'larda her instance kendi payını yayınlar ve Prometheus tarafında `sum()` gerekir. T3.4'te doğrulanacak. |

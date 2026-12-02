@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/ingest-api.tests/">
+    <Project Path="ingest-api.tests/FleetStream.IngestApi.Tests.csproj" />
+  </Folder>
+  <Folder Name="/ingest-api/">
+    <Project Path="ingest-api/FleetStream.IngestApi.csproj" />
+  </Folder>
+</Solution>

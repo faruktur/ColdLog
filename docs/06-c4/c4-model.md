@@ -6,6 +6,8 @@
 Bu doküman yeni bir tasarım yapmıyor; **HLD ve ADR'lerde verilmiş kararları sınırlara oturtuyor.** Değeri de burada: bir kutu çizmek, o kutunun deployable olup olmadığını, hangi SLO'yu taşıdığını ve kiminle hangi protokolle konuştuğunu söylemeye zorluyor. §4'te bu zorlamanın ürettiği beş karar var — ikisi HLD'de yazılı olmayan boşluklardı.
 
 > **Level 3 (component) ve Level 4 (code) bilinçli olarak çizilmiyor.** Level 3'ün tek ilginç kutusu kural motorunun içi olurdu; ADR-0003 onun sınırını zaten tek cümleyle çizdi (*"kural mantığı akış motorundan habersiz saf bir fonksiyon: `(state, reading) → violation?`"*). Kod yazılmadan component diyagramı çizmek, çizgileri uydurmak olur. Adım 6'da gerekirse eklenir.
+>
+> **Karar (2026-12-01, T1.1): eklenmiyor.** Ingest API için container = component — tek endpoint, tek validator, tek producer; çizilecek ikinci kutu yok. Bu, [`.claude/rules/code.md`](../../.claude/rules/code.md)'in *"C4 component seviyesi yazılmadan kod başlamaz"* kuralından **bilinçli bir sapmadır**; kesit kapanışında (`deploy/k8s/` notuyla birlikte) yeniden değerlendirilir. Level 3'ü hak eden ilk bileşen kural motorudur (hot path, T1.3+).
 
 ---
 

@@ -45,6 +45,18 @@ FR-04 *"şemaya uymayan veya **fiziksel olarak imkânsız** değer"* diyor — *
 
 Beklenmeyen bir ölçüm alanı (kamyonda nem) reddedilmez, yok sayılır: kural motoru o kuralı zaten uygulamıyor.
 
+**Hangi Asset Type hangi ölçümü bekler** (2026-12-01, T1.1'de eklendi — metrik `fleetstream_ingest_missing_measurement_total{measurement, asset_type}` bu tabloya dayanır):
+
+| Asset Type | Beklenen | Gerekçe |
+|---|---|---|
+| `ReeferContainer` | `temperatureC`, `humidityPct` | Soğuk zincir: hem sıcaklık hem kargo nemi izlenir (glossary: *Cold Chain*) |
+| `AirCargo` | `temperatureC` | Sıcaklık izlenir; kargo nemi için **varsayım:** hava kargosunda nem sensörü beklenmiyor |
+| `Truck` | — | Glossary: *"bir kamyonda kargo nemi yoktur"*; sıcaklıklı kamyon (reefer trailer) bu kesitte `ReeferContainer` olarak beyan edilir |
+
+`lat` / `lon` / `speed` zorunlu alanlar (§1), yani "eksik" olamazlar — eksiklik yalnızca iki opsiyonel ölçüm için sayılır. Envanterdeki `measurement` label'ının `speed` değeri bu yüzden pratikte hiç artmaz; liste şema CHECK'i ile hizalı olduğu için daraltılmadı.
+
+> Bu tablo bir **varsayım**dır, sistem kaydı değil: Asset Type'ın kendisi de cihaz beyanı (§3). Yanlış beyan edilmiş bir type, eksik ölçüm sayımını da yanlış yapar — §3'ün teknik borcunun aynı kökü.
+
 ### 2.3 İleri tarihli `eventTime` — kapatılan boşluk
 
 FR-05 ve D-03 yalnızca **geriye** dönük sınır koyuyor (24 saat). İleri tarihli bir damga hiçbir gereksinimde yazılı değildi ve bu, kontratın bulduğu bir boşluktur. Kapatılmasının sebebi tek bir Reading'in bir Asset'i kör edebilmesi:
