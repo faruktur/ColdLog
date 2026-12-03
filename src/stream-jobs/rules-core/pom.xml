@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.fleetstream</groupId>
+    <artifactId>stream-jobs</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>rules-core</artifactId>
+  <name>FleetStream rules-core</name>
+
+  <!-- BU DOSYAYA FLINK BAĞIMLILIĞI GİRMEZ (.claude/rules/code.md, ADR-0003).
+       ADR-0003'ün çıkış maliyetini *Orta*'da tutan tek kısıt, kural mantığının akış
+       motorundan habersiz saf bir fonksiyon olması; modül sınırı aynı işi derleyiciye
+       yaptırır. Buradaki tek bağımlılık testtir. -->
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.fleetstream</groupId>
+  <artifactId>stream-jobs</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>FleetStream stream jobs</name>
+
+  <!-- Tek Maven projesi, iki JAR (.claude/rules/code.md). H-09 ayrı *deployment* ister,
+       ayrı *build* istemez. hot-path ve late-path modülleri kodu doğduğunda eklenir
+       (T1.3.5 / T1.3.9) - bugün boş bir JAR üreten modül yazılmaz. -->
+  <modules>
+    <module>rules-core</module>
+  </modules>
+
+  <properties>
+    <!-- Cp1254'lu makinede derleme makineye göre davranmasın: .claude/stack.md -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>17</maven.compiler.release>
+    <!-- Flink sürümü deploy/local/.env ile aynı olmak zorunda (FLINK_VERSION=2.3.0-java17) -->
+    <flink.version>2.3.0</flink.version>
+    <junit.version>5.11.4</junit.version>
+    <surefire.version>3.5.2</surefire.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>${surefire.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

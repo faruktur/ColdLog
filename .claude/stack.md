@@ -52,4 +52,8 @@ Dizin düzeni [`.claude/rules/code.md`](rules/code.md) içindedir; o dosya komut
 
 JVM tarafında build aracı **Maven**: Flink'in resmi archetype'ları ve shade plugin örnekleri Maven üzerinden veriliyor.
 
+**Lokal zincir — 2026-12-03'te bu makinede ölçüldü (T1.3.0):** .NET SDK `11.0.100` · JDK `17.0.17` (Temurin) · Maven `3.10.2` · Docker Engine `29.6.2`. JDK 17, `FLINK_VERSION=2.3.0-java17` imajının LTS'i; Flink 2.x'in desteklediği sürümün dışına çıkılmaz.
+
+> **Maven'ın platform encoding'i bu makinede `Cp1254`** (locale `tr_TR`). Kaynak dosyalar UTF-8 olduğu için `pom.xml`'de `project.build.sourceEncoding=UTF-8` **yazılmak zorunda** (T1.3.4) — yazılmazsa derleme makineye göre farklı davranır ve hata, Türkçe karakter taşıyan bir string veya test adında ortaya çıkar. Aynı sebeple `maven.compiler.release=17` açıkça verilir.
+
 > **Sürümler [`deploy/local/.env`](../deploy/local/.env) içinde tutulur**, bu dosyada değil — doğrulanmamış sürüm numarası buraya girmez, adres girer. O liste 2026-12-01'de **teyit edildi** (dokuz servis o tag'lerle ayakta kalktı). Lokal profilin üretimden sapmaları: [`deploy/local/README.md`](../deploy/local/README.md).

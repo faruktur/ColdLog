@@ -3,3 +3,6 @@ __pycache__/
 # .NET build çıktıları (core.md — kural 9)
 bin/
 obj/
+
+# JVM build çıktıları (core.md — kural 9)
+target/

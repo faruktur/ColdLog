@@ -21,6 +21,7 @@ Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adlar
 | `fleetstream_ingest_throttled_total` | counter | — | Ingest API | B-07 | ✅ |
 | `fleetstream_ingest_rejected_total` | counter | `reason` | Ingest API | H-12, FR-04/FR-05, kontrat §2.4 | ✅ |
 | `fleetstream_ingest_missing_measurement_total` | counter | `measurement`, `asset_type` | Ingest API | kontrat §2.2 — *aşağıdaki nota bak* | ✅ |
+| `fleetstream_parse_failures_total` | counter | — | Hot Path (parser) | kontrat §1/§1.1, C4 §7 — *kontrat sapmasının erken uyarısı* | ✅ |
 | `fleetstream_alert_latency_seconds` | histogram *(reporter quantile yayınlar — §4)* | — | Hot Path | **SLI-01**, B-01, L-01 | ✅ |
 | `fleetstream_alerts_created_total` | counter | `rule_id` | Hot Path | B-09, H-01 | ✅ |
 | `fleetstream_outoforder_total` | counter | `reason` | Hot Path | H-03, H-13 | ✅ |
