@@ -23,7 +23,7 @@ flowchart TB
     AI["<b>AI Agent</b><br/>[Faz 3 — yok]"]
 
     DEV -->|"Reading<br/>HTTPS/JSON · ~20.000/sn"| FS
-    FS -->|"ack = kalıcı yazıldı<br/>veya 429 + Retry-After"| DEV
+    FS -->|"ack = kalıcı yazıldı<br/>veya 503 + Retry-After"| DEV
     OP -->|"kural CRUD, Alert listesi,<br/>canlı durum, acknowledge<br/>HTTPS/JSON"| FS
     SIM -.->|"sahte Reading"| FS
     FS -.->|"Alert dağıtımı"| NOTIF
@@ -41,6 +41,8 @@ flowchart TB
 | **Simülatör + Canary** | yazar | Adım 7'de yazılacak. **SLI-04 (A-03'ün ölçümü) buna bağlı** — bkz. §4.5. |
 | Bildirim kanalları | — | Alert'in *üretimi* kesit içinde, *dağıtımı* değil (out-of-scope: Faz 2). |
 | AI Agent | — | Faz 3. Cold path ve sorgu API'si olgunlaşmadan anlamsız. |
+
+> **Reddin kodu 503'tür, 429 değil** *(2026-12-03, T1.3.1 — diyagram etiketi koda göre düzeltildi).* Throttle, cihazın çok hızlı yazması değil **sunucunun yetişemediği** durumdur (B-07); 429 seçilseydi SLI-02'nin 4xx'i hariç tutan tanımı ([`nfr-slo.md`](../02-requirements/nfr-slo.md) §7, label tablosu [`metrik-envanteri.md`](../07-observability/metrik-envanteri.md) §1) kendi kesintimizi error budget'tan **gizlerdi** — yani etiketin yanlışlığı kozmetik değildi. Ingest API 503 + `Retry-After` dönüyor (T1.1).
 
 **Bu diyagramda bilinçli olarak olmayanlar:** Shipment/Trip ve ERP/TMS entegrasyonu (kapsam dışı — domain'i iki katına çıkarır), rota/ETA servisleri (farklı problem sınıfı), **ve bir kimlik sağlayıcısı.**
 
@@ -96,7 +98,7 @@ flowchart TB
 |---|---|---|---|---|---|
 | **Ingest API** | .NET 10 | FR-01–05; `ingest_time` damgası; back-pressure + `Retry-After` (B-07) | yok | istek/sn (9 pod, tepede ×2 — B-06/B-08) | **A-01 %99,9**, SLI-02 |
 | **Event Log** | Kafka, 3 broker | Dayanıklılık sınırı, key bazında sıra, 7 günlük replay, tüketici paralelliği | 2,4 TB × RF3 ≈ 7 TB | disk ve partition sayısı (ADR-0004) | D-01'in taşıyıcısı |
-| **Hot Path Job** | Flink, application mode | FR-06/07/10/11/12/13 + H-01 dedup; stale timer (§5.2) | **yönetilen keyed state ~25 MB** | partition paralelliği (JM 2×1 + TM 3×2 vCPU) | **A-03 %99,9**, L-01, SLI-01/04 |
+| **Hot Path Job** | Flink, application mode | FR-06/07/10/11/12/13/**15** + H-01 dedup; stale timer (§5.2) *(2026-12-03, T1.3.1: FR-15 eklendi — auto-resolve'u hicbir container tasimiyordu)* | **yönetilen keyed state ~25 MB** | partition paralelliği (JM 2×1 + TM 3×2 vCPU) | **A-03 %99,9**, L-01, SLI-01/04 |
 | **Late Path Job** | Flink, ayrı deployment | Sıra dışı okumaları kaydet + say (Slice 1); Faz 2'de yeniden değerlendirme | Slice 1'de yok | hacim nadir | **SLO yok — bilinçli boşluk** (B-03/H-03) |
 | **Operator API** | .NET 10 | FR-16/17 okuma; FR-08/09 kural CRUD; FR-14 acknowledge | yok | dispatcher sayısı (~50) | **A-02 %99,5**, L-02, SLI-03 |
 | **Asset State Projection** | Redis | Query için son-durum görünümü (H-07) | 30 MB, **türetilmiş** | 20.000 yazma + 5.000 okuma/sn (§2.9) | A-02'ye dahil |

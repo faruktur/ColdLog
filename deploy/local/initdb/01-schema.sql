@@ -20,13 +20,18 @@ CREATE TABLE rule (
   id                uuid             PRIMARY KEY,
   tenant_id         uuid             NOT NULL,
   asset_type        text             NOT NULL CHECK (asset_type IN ('Truck', 'AirCargo', 'ReeferContainer')),
-  measurement       text             NOT NULL CHECK (measurement IN ('temperatureC', 'humidityPct', 'speed')),
-  comparison        text             NOT NULL CHECK (comparison IN ('gt', 'lt')),
-  threshold         double precision NOT NULL,
+  measurement       text             NOT NULL CHECK (measurement IN ('temperatureC', 'humidityPct', 'speed', 'presence')),
+  comparison        text                      CHECK (comparison IN ('gt', 'lt')),
+  threshold         double precision,
   duration_seconds  integer          NOT NULL CHECK (duration_seconds > 0),
   enabled           boolean          NOT NULL DEFAULT true,
   version           bigint           NOT NULL,
-  updated_at        timestamptz      NOT NULL DEFAULT now()
+  updated_at        timestamptz      NOT NULL DEFAULT now(),
+  -- presence kuralının eşiği YOKTUR, ölçümlü kuralın eşiği ZORUNLUDUR (2026-12-03, T1.3.2)
+  CONSTRAINT rule_presence_shape CHECK (
+    (measurement =  'presence' AND comparison IS     NULL AND threshold IS     NULL) OR
+    (measurement <> 'presence' AND comparison IS NOT NULL AND threshold IS NOT NULL)
+  )
 );
 
 -- Kural modeli B-02 / C-01 ile sınırlı: eşik + sürekli süre. Ortalama veya pencere tabanlı
@@ -37,6 +42,31 @@ CREATE TABLE rule (
 -- arasındaki boşluk bu pencereden kısaysa aynı excursion sayılır. Yani bu kolon iki iş
 -- yapıyor — kuralın tetikleme süresi ve Alert aralığının genişleme toleransı.
 --
+-- ============================ presence = Stale Asset kuralı (2026-12-03, T1.3.2)
+--
+-- FR-11 Violation, FR-12 Alert istiyor; şemanın ilk hâli stale'i kabul etmiyordu
+-- (alert.rule_id NOT NULL, measurement CHECK'inde presence yok, source_lag_sn NOT NULL).
+-- Karar: stale **ayrı bir tablo veya nullable rule_id değil, bir kural türüdür** —
+-- measurement CHECK'i TEK değer genişler. Dayanak: hld.md §5.2.
+--
+--   duration_seconds  = stale eşiği (okuma gelmeyen süre). Ölçümlü kuralda bu kolon
+--                       tetikleme süresi + H-01 komşuluk toleransı; presence'ta aynı
+--                       rolün karşılığı, ÜÇÜNCÜ bir anlam değil.
+--   comparison        = NULL, threshold = NULL (rule_presence_shape zorlar): "okuma
+--                       gelmedi"nin karşılaştırılacak bir değeri yok. Kolonlara anlamsız
+--                       bir sabit (ör. 'lt', 0) yazmak veriyi yalan söyletirdi.
+--   alert.period      = [last_event_time, last_event_time] — tek noktalık event-time
+--                       aralığı. Kolon event-time kalır (processing-time sızmaz) ve
+--                       EXCLUDE kısıtı bedava bir dedup verir: aynı sessizlik episodunda
+--                       ikinci timer ateşlemesi AYNI noktayı üretir, çakışır, reddedilir.
+--                       Okuma geri geldiğinde last_event_time ilerler, nokta değişir —
+--                       yani bir sonraki sessizlik yeni bir Alert üretebilir.
+--   alert.source_lag_sn = son görülen okumadan bilinir (o okumanın ingest - event farkı).
+--
+-- FR-15 presence'ta da çalışır: pozitif gözlem **okumanın geri gelmesidir** (H-02 ile
+-- tutarlı — "veri gelmemesi resolve değildir"in tersi). Resolve yalnızca state'i
+-- 'Resolved' yapar, period'a dokunmaz: nokta sessizliğin başladığı yeri işaretler.
+
 -- FR-09: hot path 10 sn'de bir SELECT max(version) FROM rule ile değişiklik yoklar
 -- (hld.md §6) ve fleetstream_rule_version metriğini bu değerle yayınlar (H-05).
 -- Kural SİLİNMEZ, enabled=false yapılır: silme max(version)'ı değiştirmediği için

@@ -27,6 +27,7 @@ Bu listedeki terimler kodda, dokümanlarda ve diyagramlarda **aynı** şekilde k
 | **Violation** | Bir Rule'un koşulunun sağlandığının **tespiti**. Stream processing'in ürettiği olay. |
 | **Alert** | Violation'dan türeyen, kullanıcıya görünen ve yaşam döngüsü olan kayıt. Violation → Alert eşlemesi 1:1 **değildir**: aynı Asset + aynı kural için aktif Alert varken yeni Alert üretilmez (`../02-requirements/nfr-slo.md` D-05 — *flapping* bastırma). Mekanizma Adım 3'te tasarlanacak. |
 | **Alert Lifecycle** | `Raised` → `Acknowledged` → `Resolved`. `Acknowledged` manuel; `Resolved` yalnızca **pozitif gözlemle** otomatik olur — kuralın duration penceresi kadar süre eşiğin içinde kalan okumalar gelmesi (HLD H-02). Veri gelmemesi resolve değildir, o ayrı bir Violation'dır (Stale Asset). |
+| **`presence`** | Kural tablosundaki ölçüm türlerinden biri (`temperatureC` · `humidityPct` · `speed` · `presence`), ama ölçülen bir büyüklük değil **okumanın varlığıdır**: eşiği yok, süresi var. Stale Asset kuralı bu türle yazılır — `duration_seconds` stale eşiğidir, `comparison` ve `threshold` NULL'dur (HLD §5.2). |
 | **Stale Asset** | Beklenen süre boyunca hiç Reading göndermeyen Asset. **Verinin gelmemesi de bir alarm sebebidir** — ve stream processing'de tespiti en zor olandır, çünkü tetikleyici bir event yoktur (timer gerekir). |
 
 ## Mimari

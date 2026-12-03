@@ -297,6 +297,23 @@ Processing-time timer duvar saatine bakar. Job 15 dakika ayakta değilse (deploy
 
 > **Koruma: consumer lag eşiğin altına inene kadar stale üretimi bastırılır.** Lag yüksekken ateşleyen timer Violation'a çevrilmez, yalnızca `fleetstream_stale_suppressed_total` artar. Gerekçe §5.1'in gerekçesinin aynısı: lag yüksekken `last_ingest_time` *"veri gelmiyor"*u değil *"biz yetişemiyoruz"*u gösterir — sinyal o anda **yanlış şeyi ölçüyor**. Bu, tarama tabanlı tasarımda var olmayan bir bedel; timer'ın karşılığında ödeniyor ve ölçülüyor.
 
+#### Stale Violation'ın Alert olarak yazılması *(2026-12-03, T1.3.2)*
+
+Timer'ın ürettiği Violation'ın FR-12 gereği bir Alert satırına dönmesi gerekiyor, ama şema stale'i kabul etmiyordu: `alert.rule_id` NOT NULL ve bir referans, `rule.measurement` CHECK'i üç ölçümle kapalı, `alert.period` event-time, `alert.source_lag_sn` NOT NULL. Dördü de stale'i dışarıda bırakıyordu.
+
+> **Karar: stale ayrı bir tablo veya nullable `rule_id` değil, bir kural türüdür.** `rule.measurement` CHECK'i **tek değer** genişler: `presence`. Stale Asset böylece diğer kurallarla aynı yolda akar — aynı poll (FR-09), aynı dedup (H-01), aynı yaşam döngüsü (FR-14/FR-15).
+
+| Alan | Presence kuralında | Neden |
+|---|---|---|
+| `duration_seconds` | **stale eşiği** = 300 sn | *Türetilmiş:* S-02 (1 okuma / 5 sn) × 60 kaçırılmış okuma. Tek okumanın kaybı ağ olayı, 60'ı değil. Ölçümlü kuralda bu kolon tetikleme süresi + H-01 toleransıdır; burada aynı rolün karşılığı — üçüncü bir anlam değil |
+| `comparison` · `threshold` | **NULL** (şema zorluyor) | *"Okuma gelmedi"*nin karşılaştırılacak değeri yok. Anlamsız bir sabit yazmak veriyi yalan söyletirdi |
+| `period` | `[last_event_time, last_event_time]` — **tek noktalık event-time aralığı** | Kolon event-time kalır, processing-time sızmaz. EXCLUDE kısıtı bedava dedup verir: aynı sessizlik episodunda ikinci timer ateşlemesi aynı noktayı üretir ve reddedilir. Okuma dönünce `last_event_time` ilerler → sonraki sessizlik yeni Alert üretebilir |
+| `source_lag_sn` | son görülen okumadan | O okumanın `ingest_time − event_time` farkı; tanımsız değil, **biliniyor** |
+
+**FR-15 presence'ta da çalışır:** pozitif gözlem **okumanın geri gelmesidir**. Bu H-02'nin tersi değil birebir karşılığı — *"veri gelmemesi resolve değildir"* diyen kural, veri gelmesini resolve sayar. Resolve yalnızca `state`'i `Resolved` yapar, `period`'a dokunmaz: nokta, sessizliğin **başladığı** yeri işaretler ve öyle kalır.
+
+Bedeli iki satır: (1) şema değişikliği lokalde `docker compose down -v` gerektirdi (init dosyaları yalnızca boş veri dizininde çalışır); (2) `presence` kuralının eşiği tipten bağımsız tek sayı — tip bazlı farklı eşik gerekirse o bir **ölçüm** sonucu olacak, bugün tahminle yazılmadı.
+
 **Granülerliğin bedeli (değişmedi):** L-01'in 5 sn'si **ölçüm kaynaklı** alarmlar için geçerli; Stale Asset'in eşiği doğası gereği dakikalar mertebesinde olduğundan timer çözünürlüğü ihmal edilebilir. Bu, L-01'in tüm alarm tiplerini kapsamadığının yazılı kabulü.
 
 ### 5.3 Asset State Projection — Query API'nin okuma yolu

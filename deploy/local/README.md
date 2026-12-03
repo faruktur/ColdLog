@@ -18,6 +18,7 @@ Lokal ölçek bir kapasite kararı değil, kodlama kolaylığıdır: S-01'in 100
 ## Dikkat
 
 - **Şema değişikliği:** `initdb/*.sql` yalnızca boş bir veri dizininde çalışır. Şemayı değiştirdiysen `docker compose down -v` gerekir, yoksa eski şema sessizce kalır.
+  **2026-12-03 (T1.3.2) şema değişti** — `rule.measurement` CHECK'ine `presence` eklendi, `comparison`/`threshold` nullable oldu, `rule_presence_shape` kısıtı ve üç stale kuralı doğdu (HLD §5.2). Elinde eski volume varsa bir kez `docker compose down -v` atılmalı.
 - **Sürümler** [`.env`](.env) içinde ve 2026-12-01'de **tümü teyit edildi** — dokuz servis bu tag'lerle ayakta kalktı.
 - **Servisler henüz yok.** Bu compose altyapıyı kaldırır; `ingest-api`, `operator-api`, `canary` ve Flink job'ları Katman 1–2'de eklenecek. Prometheus o hedefleri şimdiden tanıyor, bu yüzden `fleetstream` job'u DOWN görünür — beklenen durum.
 - **`deploy/k8s/` henüz yok:** dikey kesit kapandıktan sonra yazılacak. Bu, `code.md`'nin *"kesit deployment manifest'i ile kapanır"* kuralından bilinçli bir sapmadır ve kesit kapanışında not düşülecek.

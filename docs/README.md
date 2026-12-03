@@ -9,12 +9,12 @@ Klasörler peşin açılmaz, sırası gelince açılır.
 | Klasör | İçerik | Durum |
 |---|---|---|
 | `01-project-info/` | Proje özeti, glossary (ubiquitous language) | Başlandı |
-| `02-requirements/` | Fonksiyonel gereksinimler, sayısal NFR/SLO tablosu, out-of-scope | Yazıldı (Adım 1) · **sarkan satırlar kapatıldı (2026-11-30):** S-05, R-03, L-03/L-04 SLI boşluğu · out-of-scope Faz 2 satırı: ingest protokol/batch optimizasyonları (2026-12-01) |
+| `02-requirements/` | Fonksiyonel gereksinimler, sayısal NFR/SLO tablosu, out-of-scope | Yazıldı (Adım 1) · **sarkan satırlar kapatıldı (2026-11-30):** S-05, R-03, L-03/L-04 SLI boşluğu · out-of-scope Faz 2 satırı: ingest protokol/batch optimizasyonları (2026-12-01) · **T1.3.1 sonrası revize (2026-12-03):** FR-15 karara bağlandı, System aktörü "tarama" → "timer" |
 | `03-capacity/` | BOTE kapasite modeli, varsayımlar ve kaynakları, **sapma notları** | Yazıldı (Adım 2) · BOTE **sabit**; sapmalar `bote-sapmalar.md`'de (2026-11-30) |
-| `04-design/` | High-level design, zaman ve durum modeli, Reading kontratı | Yazıldı (Adım 3) · **ADR-0003 sonrası revize (2026-11-27)** · Reading kontratı eklendi (2026-11-30) · kontrat §2.2 beklenen sensör tablosu (2026-12-01, T1.1) · **H-13 sonrası revize (2026-11-30):** §2.1, §2.3, §5.1 |
+| `04-design/` | High-level design, zaman ve durum modeli, Reading kontratı | Yazıldı (Adım 3) · **ADR-0003 sonrası revize (2026-11-27)** · Reading kontratı eklendi (2026-11-30) · kontrat §2.2 beklenen sensör tablosu (2026-12-01, T1.1) · **H-13 sonrası revize (2026-11-30):** §2.1, §2.3, §5.1 · **T1.3.1 sonrası revize (2026-12-03):** kontrat §1.1 zaman damgası çözünürlüğü · **T1.3.2 (2026-12-03):** `hld.md` §5.2 stale Alert'in şemadaki temsili |
 | `05-adr/` | Architecture Decision Records | Sürekli — 0001, 0002 *(Öneri)*, 0003 *(Kabul)*, 0004 *(Kabul)*, 0005 *(Kabul)* |
-| `06-c4/` | C4 diyagramları (Level 1 Context + Level 2 Container) | Yazıldı (Adım 5) · **Level 3 eklenmiyor kararı (2026-12-01, T1.1)** — `code.md` kuralından bilinçli sapma |
-| `07-observability/` | Metrik envanteri — hangi deployable hangi metriği yayınlıyor | Yazıldı (Adım 6 / T0.4) · OpenTelemetry ad sapması notu (2026-12-01, T1.1) |
+| `06-c4/` | C4 diyagramları (Level 1 Context + Level 2 Container) | Yazıldı (Adım 5) · **Level 3 eklenmiyor kararı (2026-12-01, T1.1)** — `code.md` kuralından bilinçli sapma (**Level 3 T1.3.3'te hot path için açılıyor**) · **T1.3.1 sonrası revize (2026-12-03):** Level 1 ack etiketi 503, Hot Path'e FR-15 |
+| `07-observability/` | Metrik envanteri — hangi deployable hangi metriği yayınlıyor | Yazıldı (Adım 6 / T0.4) · OpenTelemetry ad sapması notu (2026-12-01, T1.1) · **T1.3.1 sonrası revize (2026-12-03):** ad kuralı genelleştirildi, SLI-01 p99'u job içinde |
 | `08-validation/` | Load test planı, BOTE tahmini vs ölçülen sonuç | Adım 7 |
 
 ## Çalışma kuralları

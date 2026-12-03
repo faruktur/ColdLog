@@ -14,7 +14,7 @@ Bu doküman **şemayı** tanımlar. Aynı okumanın tekrar işlenmesinin nasıl 
 | `eventId` | UUID (string, 36) | ✅ | **Device** | FR-02'nin dayanağı. Retry'da **aynı** kalmak zorunda — değişirse duplicate tespit edilemez. |
 | `assetId` | UUID (string, 36) | ✅ | Device | Partition key'in ikinci parçası (B-04). |
 | `assetType` | `Truck` / `AirCargo` / `ReeferContainer` | ✅ | Device | §3 |
-| `eventTime` | ISO-8601, UTC, ms çözünürlük | ✅ | **Device** | Ölçümün yapıldığı an (glossary: *Event-time*). |
+| `eventTime` | ISO-8601, UTC, **ms veya daha ince** | ✅ | **Device** | Ölçümün yapıldığı an (glossary: *Event-time*). Çözünürlük alt sınırı yok — §1.1 |
 | `lat` | number, −90..90 | ✅ | Device | |
 | `lon` | number, −180..180 | ✅ | Device | |
 | `speed` | number, km/h | ✅ | Device | |
@@ -24,6 +24,12 @@ Bu doküman **şemayı** tanımlar. Aynı okumanın tekrar işlenmesinin nasıl 
 | `ingestTime` | ISO-8601 | ❌ | **Ingest API** | Kabul anında damgalanır (`hld.md` §2). Cihazdan gelirse **yok sayılır** — SLI-01'in filtresi ve stale tespiti (H-04) buna bağlı; cihaza bırakılırsa ikisi de manipüle edilebilir hâle gelir. |
 
 **Adlandırma:** JSON tarafı `camelCase`, PostgreSQL tarafı `snake_case` (`event_time`, `ingest_time`). Dokümanlardaki `event_time` / `ingest_time` yazımı **terim adıdır**, JSON alan adı değil — ikisi aynı kavramı gösterir, çelişki değildir.
+
+### 1.1 Zaman damgası çözünürlüğü — parse eden taraf toleranslıdır *(2026-12-03, T1.3.1)*
+
+`eventTime` ve `ingestTime` ISO-8601/UTC'dir; çözünürlük **ms veya daha ince** olabilir (mikrosaniye dahil) ve offset biçimi (`Z` veya `+00:00`) serbesttir. Kontratın ilk hâli *"ms çözünürlük"* diyordu; T1.1'de .NET tarafının `DateTimeOffset` ile **mikrosaniye** ürettiği görüldü ve JVM tarafı aynı damgayı `Instant` ile okuyacak — ikisi de standardın içinde, çelişen taraf kontratın kendisiydi.
+
+> Sorumluluk **okuyan taraftadır:** her iki parser da daha ince çözünürlüğü kaybetmeden kabul eder. Doğrulaması bir JVM parse testidir (T1.3.5), kontrata yazılmış bir daraltma değil. Kontratı ms'e sabitleyip .NET'e özel bir converter yazmak, standardın altına inmek olurdu: bedeli var (iki tarafta ek kod), faydası yok (hiçbir tüketici ms'ten fazlasına takılmıyor).
 
 ## 2. Geçerlilik kuralları (FR-04, FR-05)
 

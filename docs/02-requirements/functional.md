@@ -8,7 +8,7 @@
 |---|---|
 | **Device** | Asset üzerindeki telemetri üreten donanım. Sisteme veri yazan tek dış aktör. Ack alamadığında veriyi kendinde tutar ve yeniden gönderir. |
 | **Fleet Operator** | Filoyu izleyen, kuralları tanımlayan ve alert'lere müdahale eden kullanıcı. |
-| **System** | Zamanlayıcı tetiklemeli iç işler (stale asset taraması, downsampling, retention). Kullanıcı etkileşimi olmadan çalışır. |
+| **System** | Zamanlayıcı tetiklemeli iç işler (stale asset timer'ı, downsampling, retention *— 2026-12-03: "taraması" idi; tarama H-04 ile kaldırıldı, yerine key başına timer geldi,* [`hld.md`](../04-design/hld.md) *§5.2)*. Kullanıcı etkileşimi olmadan çalışır. |
 
 ## Ingest
 
@@ -42,7 +42,7 @@
 | FR-12 | Violation'dan Alert üretilir. Aynı Asset + aynı kural için **aktif bir Alert varken yeni Alert üretilmez** (flapping bastırma). | ✅ |
 | FR-13 | Geç gelen Reading bir ihlal içeriyorsa, ihlalin event-time'ı geçmişte olsa bile Alert üretilir (**geriye dönük alarm**) ve Alert, ihlalin gerçekleştiği zamanı taşır. | ✅ |
 | FR-14 | Alert yaşam döngüsü: `Raised` → `Acknowledged` → `Resolved`. Acknowledge işlemini Fleet Operator yapar. | ✅ |
-| FR-15 | Koşul ortadan kalktığında Alert otomatik `Resolved` olur. | ⚠️ Karar Adım 3'te |
+| FR-15 | Koşul ortadan kalktığında Alert otomatik `Resolved` olur. | ✅ *(2026-12-03: "Karar Adım 3'te" idi — karar **H-02**, [`hld.md`](../04-design/hld.md) §4.1: resolve yalnızca **pozitif gözlemle**, veri gelmemesi resolve değildir)* |
 
 > **FR-12 ve FR-13 birlikte gerginlik üretiyor.** Dedup "aynı ihlal için tek alert" derken, geriye dönük alarm geçmişte kapanmış bir ihlal için alert isteyebilir. Bu iki gereksinimin kesişimi HLD'nin (Adım 3) çözmesi gereken en zor noktadır.
 

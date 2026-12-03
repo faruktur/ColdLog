@@ -21,7 +21,7 @@ Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adlar
 | `fleetstream_ingest_throttled_total` | counter | — | Ingest API | B-07 | ✅ |
 | `fleetstream_ingest_rejected_total` | counter | `reason` | Ingest API | H-12, FR-04/FR-05, kontrat §2.4 | ✅ |
 | `fleetstream_ingest_missing_measurement_total` | counter | `measurement`, `asset_type` | Ingest API | kontrat §2.2 — *aşağıdaki nota bak* | ✅ |
-| `fleetstream_alert_latency_seconds` | histogram | — | Hot Path | **SLI-01**, B-01, L-01 | ✅ |
+| `fleetstream_alert_latency_seconds` | histogram *(reporter quantile yayınlar — §4)* | — | Hot Path | **SLI-01**, B-01, L-01 | ✅ |
 | `fleetstream_alerts_created_total` | counter | `rule_id` | Hot Path | B-09, H-01 | ✅ |
 | `fleetstream_outoforder_total` | counter | `reason` | Hot Path | H-03, H-13 | ✅ |
 | `fleetstream_duplicate_total` | counter | — | Hot Path | H-13 | ✅ |
@@ -45,14 +45,14 @@ Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adlar
 | `reason` (rejected) | `schema` · `range` · `too_old` (FR-05) · `future_event_time` (H-12) | kontrat §2.4 |
 | `reason` (outoforder) | `older_event_time` · `same_time_different_id` | `hld.md` §2.3 |
 | `endpoint` | `asset-state` · `asset-list` · `alerts` | SLI-03 `asset-state`'i isimle istiyor (nfr-slo §7) |
-| `measurement` | `temperatureC` · `humidityPct` · `speed` | kontrat §1, şema CHECK |
+| `measurement` | `temperatureC` · `humidityPct` · `speed` | kontrat §1, şema CHECK *(şema CHECK'i 2026-12-03'te `presence` ile genişledi — T1.3.2, HLD §5.2; bu label yalnızca ingest'in eksik ölçüm sayımında kullanılıyor, `presence` oraya hiç düşmez)* |
 | `asset_type` | `Truck` · `AirCargo` · `ReeferContainer` | glossary, şema CHECK |
 
 ### Enstrümantasyon kütüphanesi ve ad sapması (2026-12-01, T1.1)
 
 .NET tarafında enstrümantasyon **OpenTelemetry** (`System.Diagnostics.Metrics` + Prometheus exporter). Bedeli bu dosyanın verdiği sözde: exporter adlara kendi kuralını uygular (counter'a `_total` ekler, unit verilmişse birim suffix'i ekler), yani Prometheus'ta görünen ad bu tablodaki addan **suffix seviyesinde** farklı olabilir. Bu sapma bilinçli kabul edildi; karşılığı tek bir ekosistemde (trace + metrik + log) kalmak.
 
-> Kural değişmedi, kapsamı daraldı: **ad gövdesi** (`fleetstream_ingest_requests`) dokümanda verilmiş sözdür ve kodda serbest seçim değil; **suffix** exporter'ın işidir. Tam biçimler aşağıda, `/metrics` çıktısından okunarak yazıldı — tahmin değil.
+> Kural değişmedi, kapsamı daraldı: **ad gövdesi** (`fleetstream_ingest_requests`) dokümanda verilmiş sözdür ve kodda serbest seçim değil; **suffix** exporter'ın işidir. *(2026-12-03, T1.3.1: bu .NET/OTel'e özel bir istisna değil **genel kuraldır** — Flink reporter'ı da (T2.2) aynı kuralla okunur. Prefix ve suffix enstrümantasyon katmanının işi, gövde dokümanın sözü; bir metriğin tam biçimi her zaman `/metrics` çıktısından okunarak yazılır, tahmin edilmez. Konu kapandı.)* Tam biçimler aşağıda, `/metrics` çıktısından okunarak yazıldı — tahmin değil.
 
 | Tabloda | `/metrics`'te (2026-12-01, Ingest API'nin çıktısından okundu) |
 |---|---|
@@ -109,5 +109,6 @@ Bu dosya yeni metrik icat etmez; `karar-haritasi.md`'de **söz verilmiş** adlar
 | Konu | Durum |
 |---|---|
 | Histogram bucket'ları | **Tanımlanmadı.** `fleetstream_alert_latency_seconds` L-01'in p99 ≤ 5 sn'sini ölçecek, yani bucket'lar 5 sn çevresinde yoğunlaşmalı; `fleetstream_query_duration_seconds` L-02'nin 200 ms'ini. Bucket seçimi T2.2'de, panellerle birlikte. **2026-12-01 (T1.1) ölçümü bunu aciliyete çevirdi:** OpenTelemetry'nin varsayılan kovaları 0–10.000 aralığında (milisaniye için tasarlanmış), bizim birim ise saniye — `fleetstream_ingest_duration_seconds`'ın tüm gözlemleri `le="5"` kovasına düşüyor, yani histogram bugün hiçbir şey ayırt etmiyor. SLI-02 bundan etkilenmiyor (onu `requests_total{outcome}`'ın dört kovası ölçüyor — ayrımın sebebi tam olarak bu), etkilenen ADR-0005'in erken uyarı sinyali. T2.2'de her üç histogram için açık kova listesi (`AddView`) yazılacak. |
+| SLI-01'in p99'u **nerede hesaplanıyor** | **Karara bağlandı (2026-12-03, T1.3.1).** Yukarıdaki satır bucket seçimini T2.2'ye bırakıyor, ama `fleetstream_alert_latency_seconds` için bucket **hiç doğmayacak:** Flink'in Prometheus reporter'ı histogram'ı `_bucket` serisi olarak değil **quantile serisi** olarak yayınlar, yani Prometheus tarafında `histogram_quantile()` ile p99 hesaplanamaz. **SLI-01'in p99'u job içinde hesaplanır** ve o değer yayınlanır. Reporter'ın ürettiği tam seri adları T2.2'de `/metrics` çıktısından okunarak yazılacak (yukarıdaki ad kuralı). |
 | Scrape aralığı | T0.5'te Prometheus config'inde; SLI pencereleri 5 dk'lık kovalar (nfr-slo §7) olduğu için 15 sn mertebesi yeterli. |
 | `fleetstream_stale_assets`'in hesaplanma yeri | Gauge'ı hot path yayınlıyor ama değer **job-wide** (tüm key'lerin toplamı); paralel TaskManager'larda her instance kendi payını yayınlar ve Prometheus tarafında `sum()` gerekir. T3.4'te doğrulanacak. |
