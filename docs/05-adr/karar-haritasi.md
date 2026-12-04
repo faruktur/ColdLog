@@ -19,7 +19,7 @@ Son iki kolon **Adım 7'de (load test)** dolacak. O an bu dosya şu cümleyi ür
 | # | Karar | Dayandığı SLO/NFR | BOTE satırı | İlgili SLI | Metrik | Tahmin | Ölçülen |
 |---|---|---|---|---|---|---|---|
 | B-01 | L-01 = p99 ≤ 5 sn | Referans senaryo §0 (15 dk domain bütçesi) | §1.1–1.2 | SLI-01 | `fleetstream_alert_latency_seconds` | p99 ≤ 5 sn | — |
-| B-02 | Kural modeli: eşik + sürekli süre | C-01 | §2.4 | — | `fleetstream_rule_state_bytes` | ~25 MB | — |
+| B-02 | Kural modeli: eşik + sürekli süre *(2026-12-04, T1.3.6: kural state'inin **entry boyutu ölçüldü** — 16 B varsayımı yerine 54 B (anahtar 37 B + değer 17 B, `PojoSerializer`); kural modeli değişmedi, sapma kaydı `03-capacity/bote-sapmalar.md` **SAP-03**. IDLE streak state'e yazılmıyor, siliniyor — 37,8 MB bir worst case'dir)* | C-01 | §2.4 | — | `fleetstream_rule_state_bytes` | ~25 MB *(kural state kalemi 11,2 MB; worst case 37,8 MB — SAP-03)* | — |
 | B-03 | Late data ayrı consumer | D-03, D-04, FR-13 | §2.5 | *(SLO yok — bilinçli boşluk)* | `fleetstream_latedata_lag_seconds` | — | — |
 | B-04 | Kafka 48 partition, RF 3, 7 gün | S-03, D-01, D-03 | §2.3 | SLI-01 (dolaylı) | `kafka_consumergroup_lag` | partition başına ~420 event/sn | — |
 | B-05 | Serialization: JSON *(2026-11-30: payload ~200 B → ~275 B — `eventId` ve `assetType` eklendi, `04-design/reading-contract.md` §4. **BOTE sabit bırakıldı**; sapma kaydı: `03-capacity/bote-sapmalar.md` SAP-01)* | — (darboğaz değil) | §2.1–2.2 | — | `fleetstream_ingest_bytes_total` | ~4 MB/sn → ~5,5 MB/sn | — |

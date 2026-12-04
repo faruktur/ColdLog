@@ -69,6 +69,10 @@ CREATE TABLE rule (
 
 -- FR-09: hot path 10 sn'de bir SELECT max(version) FROM rule ile değişiklik yoklar
 -- (hld.md §6) ve fleetstream_rule_version metriğini bu değerle yayınlar (H-05).
+-- Uygulanışı (2026-12-04, T1.3.6): poll iki sorgu değil TEK sorgu — satırların tamamı
+-- okunur, max(version) bellekte karşılaştırılır ve değişmediyse hiçbir şey yayılmaz.
+-- Kural sayısı 5-10 (C-01) olduğu için ayrı bir max(version) sorgusu kazanç üretmiyor;
+-- davranış aynı (RulePoller.java).
 -- Kural SİLİNMEZ, enabled=false yapılır: silme max(version)'ı değiştirmediği için
 -- poll'un gözünden kaçardı.
 --

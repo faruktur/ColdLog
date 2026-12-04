@@ -2,111 +2,69 @@
 
 Oturumlar arası tek hatırlatıcı. Kısa tutulur — ayrıntı dokümanlarda, burada sadece kaldığımız yer. Her oturum sonunda üzerine yazılır, geçmiş tutulmaz.
 
-**Tarih:** 2026-12-02
+**Tarih:** 2026-12-04
 
-**Nerede kaldık:** Adım 6 / Slice 1 — T1.1 bitti ve **commitlendi** (`a73c9eb`, `origin/master` ile senkron). **T1.3 planı yazıldı ve dört maddesi onaylandı; iki onay bekliyor** (aşağıda). Kod yazılmadı.
+**Nerede kaldık:** Adım 6 / Slice 1 — **T1.3.0 … T1.3.6 bitti.** T1.3.5'e kadarı commitli (`d7eec68`); **T1.3.6 commit edilmedi** (`core.md` kural 11 — commit kullanıcının denetiminde). Sırada **T1.3.7** (Alert sink). Açık onay yok.
 
-## PC değişikliği notu (2026-12-02)
+## Bu oturumda kapananlar
 
-- **Git ile taşınan:** tüm repo — `docs/`, `src/`, `deploy/`, ve `.claude/` (rules, stack.md, devir.md, hooks/guard.js, settings.json). Proje bağlamının tamamı burada.
-- **Git dışında kalan, elle taşınacak:** `~/.claude/CLAUDE.md`, `~/.claude/skills/` (graphify, degerlendirme, oturum-kapat), `~/.claude/agents/mimar.md`, `~/.claude/plugins/` (ponytail), `~/.claude/settings.json`, `ponytail-statusline.ps1` + `ponytail-modes/`, ve oturum transcript'leri: `~/.claude/projects/C--Users-faruk-OneDrive-Desktop-ColdLog/`.
-- **Transcript klasörünün adı yoldan türetiliyor** — yeni PC'de proje aynı yolda (`C:\Users\faruk\OneDrive\Desktop\ColdLog`) durmazsa klasör adı da değişir; `--resume` ancak ad eşleşirse geçmiş oturumları görür.
-- **Yeni PC'de kurulacak:** .NET 10 SDK, Docker Desktop, **JDK 17 + Maven** (T1.3.0 — eski PC'de de yoktu).
+| Task | Sonuç | Nerede yazılı |
+|---|---|---|
+| T1.3.0 | Lokal zincir ölçüldü: .NET 11.0.100 · JDK 17.0.17 · Maven 3.10.2 · Docker 29.6.2 (+ Cp1254 → `sourceEncoding=UTF-8` zorunlu) | [`stack.md`](stack.md) |
+| T1.3.1 | A–E tutarsızlıkları + iki onaylı madde: ack 503, FR-15'in sahibi Hot Path, System aktörü "timer", kontrat **§1.1** (ms veya daha ince), metrik ad kuralı genel, SLI-01 p99'u **job içinde** | `c4-model.md`, `functional.md`, `reading-contract.md`, `metrik-envanteri.md` |
+| T1.3.2 | Stale = **kural türü** (`presence`), eşik 300 sn (türetilmiş), `period` tek noktalık; `rule_presence_shape` kısıtı. **PG'de altı davranış ölçüldü** — dedup EXCLUDE'dan bedava | `hld.md` §5.2, `01-schema.sql`, `02-seed.sql`, H-04 satırı |
+| T1.3.3 | C4 **Level 3** (hot path, 9 component) + C4-06 broadcast state (**H-14**), C4-07 SLI-01'i sink yayınlar, C4-08 lag proxy'si | `c4-model.md` §7 |
+| T1.3.4 | `src/stream-jobs/` + `rules-core` (Flink bağımlılığı yok, saf fonksiyon) — **18 test** | kod + `code.md` |
+| T1.3.5 | `hot-path`: source → parse → keyed state → H-13 → side output — **17 test**, shaded JAR çalışıyor. **Borç #1 kapandı** | kod |
+| T1.3.6 | Kural değerlendirmesi job'a bağlandı: `KeyedBroadcastProcessFunction` + `RulePoller` (10 sn, paralellik 1, H-14) + per-rule streak `MapState` + `rule_version` / `rule_state_bytes`. **mikrosaniye borcu kapandı** (state epoch-nanos). **43 test** | kod · SAP-03 · B-02 satırı · metrik-envanteri §4 |
+
+**Ek olarak:** [`deploy/local/RUNBOOK.md`](../deploy/local/RUNBOOK.md) yazıldı — log/metrik/uçtan uca akış/debug tarifleri. ⚠️ işaretli satırlar (job submit, Kafka'ya elle üretim, metrik grep, IDE debug) **henüz çalıştırılmadı**, ilk denemede düzeltilecek.
 
 ## Ayakta olanlar
 
-- **Lokal ortam** ([`deploy/local/`](../deploy/local/)) — 8 servis compose'da, image tag'leri teyitli ([`.env`](../deploy/local/.env)); üretimden sapmalar [`README.md`](../deploy/local/README.md)'de. `telemetry.readings` 48 partition. `alert` tablosunun EXCLUDE kısıtı çakışan `period`'u gerçekten reddetti — H-01 çalışan bir kısıt.
-- **T1.1 Ingest API** — `src/FleetStream.slnx` + `ingest-api` + `ingest-api.tests`. .NET 10 Minimal API, OpenTelemetry (`/metrics`), Confluent.Kafka (`acks=all`).
-  - Ölçülen davranış: geçerli Reading → `202` + `telemetry.readings` (key `tenantId:assetId`); geçersiz → `400` + `telemetry.readings.invalid` (ham payload + `reason`); `range` · `schema` · `too_old` · `future_event_time` kovalarının dördü de doldu; eksik ölçüm **reddedilmedi**, sayıldı. Validator testleri **24/24**.
-  - Prometheus'ta `fleetstream` hedefi **DOWN** ve bu beklenen: servis host'ta çalışıyor, container ağında `ingest-api` adı yok. T1.6'da kapanır.
+- **Lokal ortam** — `down -v` sonrası sıfırdan kalktı, **şema v2** yüklü (presence + `rule_presence_shape`), seed'de 3 presence + 1 sıcaklık kuralı. Flink'in Prometheus reporter'ı compose'da zaten açık (`:9249`).
+- **Ingest API (T1.1)** — değişmedi; Prometheus'ta `fleetstream` hedefi hâlâ DOWN (host'ta çalışıyor, T1.6'da kapanır).
+- **stream-jobs** — `mvn test` **43/43** (18 rules-core + 25 hot-path), `mvn package` hot-path JAR üretiyor (Main-Class doğru, flink-dist sızmıyor, PG sürücüsü içinde). Yeni bağımlılıklar: `postgresql` 42.7.5 (JAR'a girer), `slf4j-api` 1.7.36 (provided), test tarafında `flink-runtime` test-jar + `flink-test-utils-junit` (operator harness).
 
-## Sıradaki adım — T1.3 hot path
+## Sıradaki adım — T1.3.7 → T1.3.10
 
 | Task | İş |
 |---|---|
-| T1.3.0 | JDK 17 + Maven kurulumu → [`.claude/stack.md`](stack.md) |
-| T1.3.1 | Tutarsızlık temizliği (A–E, aşağıda) + metrik adı notu + kontrat §1 gevşemesi |
-| T1.3.2 | **Stale kararı** (şema + seed + `hld.md` §5.2) — *onay bekliyor* |
-| T1.3.3 | C4 Level 3 — hot path component diyagramı |
-| T1.3.4 | Maven iskeleti + `rules-core` saf fonksiyon + JUnit testleri (Flink bağımlılığı yok) |
-| T1.3.5 | Kafka source → DTO parse → keyed state → H-13 duplicate/sıra dışı → side output · `duplicate_total`, `outoforder_total{reason}` · borç #1 testi |
-| T1.3.6 | Kural değerlendirmesi + streak state + FR-09 10 sn poll · `rule_version`, `rule_state_bytes` |
-| T1.3.7 | Alert sink: H-01 aralık mantığı + **FR-15 auto-resolve** *(onay bekliyor)* + `RETURNING created_at` · `alert_latency_seconds`, `alerts_created_total{rule_id}` |
-| T1.3.8 | Stale timer + H-04 lag bastırma · `stale_assets`, `stale_suppressed_total` |
-| T1.3.9 | `late-path`: tüket, kaydet + say · `latedata_lag_seconds` |
-| T1.3.10 | Job submit yolu (compose'a JAR mount + checkpoint dizini) + uçtan uca doğrulama |
+| T1.3.7 | Alert sink: H-01 genişlet-veya-ekle + EXCLUDE retry + `RETURNING created_at` + **FR-15 auto-resolve** · `alert_latency_seconds`, `alerts_created_total{rule_id}` |
+| T1.3.8 | Stale timer + H-04 lag bastırma (C4-08'in `now − ingest_time` proxy'si) · `stale_assets`, `stale_suppressed_total` |
+| T1.3.9 | `late-path` modülü: tüket, kaydet + say · `latedata_lag_seconds` |
+| T1.3.10 | Compose'a JAR mount + **checkpoint dizini** + uçtan uca doğrulama |
 
-**Kapanış ölçütü:** 8 °C üstü sıcaklıkla 2 dk süren bir `ReeferContainer` akışı PG'de tek `alert` satırı üretir; aynı akış tekrar oynatıldığında ikinci satır **üretmez**; sıcaklık 2 dk eşiğin altına dönünce satır `Resolved` olur; akış kesilince stale Alert'i düşer.
+**Kapanış ölçütü (değişmedi):** 8 °C üstünde 2 dk süren bir `ReeferContainer` akışı PG'de tek `alert` satırı üretir; aynı akış tekrar oynatıldığında ikinci satır **üretmez**; sıcaklık 2 dk eşiğin altına dönünce satır `Resolved` olur; akış kesilince stale Alert'i düşer.
 
-T1.3'e başlarken okunacaklar: [`hld.md`](../docs/04-design/hld.md) §2-§5, [`reading-contract.md`](../docs/04-design/reading-contract.md), ADR-0003, [`code.md`](rules/code.md) (hot path disiplini + `rules-core` Flink'e bağımlı olamaz).
+T1.3.7'ye başlarken okunacaklar: [`hld.md`](../docs/04-design/hld.md) §3 (H-01 aralık mantığı, §3.4 EXCLUDE, §3.5 `source_lag_sn`) ve §4 (Alert yaşam döngüsü, FR-15), [`c4-model.md`](../docs/06-c4/c4-model.md) §7 + **§7.2 (SLI-01'i sink yayınlar)**, `01-schema.sql` alert tablosu, [`code.md`](rules/code.md).
 
-## T1.3'te onaylanan dört madde
+**T1.3.7'nin hazır girdisi:** processor'ın ana çıkışı artık `Signal` akışı (`VIOLATION` / `RESOLUTION`, içinde `ruleId`, `tenantId`, `assetId`, `eventTime`, `sourceLagSeconds`) ve bugün yalnızca `print()`'e bağlı — Alert sink o `print()`'in yerine geçecek (`HotPathJob` içinde `shortcut:` satırı).
 
-| # | Karar | Nereye yazılacak (T1.3.1) |
-|---|---|---|
-| 1 | Metrik adı = **gövde**; prefix/suffix enstrümantasyon katmanının işi, konu kapandı | `metrik-envanteri.md` §1 — T1.1'in OTel notunun yanına |
-| 2 | Kontrat §1 gevşer: "ISO-8601, UTC, **ms veya daha ince**; parse eden taraf toleranslı". .NET'e converter yazılmaz | `reading-contract.md` §1 + JVM parse testi → **borç #1 kapanır** |
-| 3 | Checkpoint aralığı: gerekçeli varsayım; üretim değeri Adım 7'nin restore ölçümüne bırakılır | job'da gerekçe yorumu + `deploy/local/README.md` sapma satırı |
-| 4 | Late path T1.3 içinde yazılır | T1.3.9 |
+## Observability — karar verildi, şimdi yapılmıyor
 
-## Taranan tutarsızlıklar — T1.3.1'in içeriği
+Merkezi log (Loki + collector), `trace_id` korelasyonu ve Grafana dashboard'ları **bu kesitte yapılmayacak**; konu **ilk dikey kesit sonrası genel review'ın** gündem maddesi. Bugünkü durum: Prometheus platform metriklerini topluyor, Grafana'da panel yok (T2.2), dağıtık trace yok — korelasyon anahtarı `eventId` ve `tenantId:assetId` (`RUNBOOK.md` §5). Kurulumun ucuz ve pahalı katmanlarının ayrımı o oturumda tekrar konuşulacak; tek kalıcı not: **hot path'te okuma başına log yasak** (20.000 okuma/sn × ~200 B ≈ 4 MB/sn), kayıt başına bilgi metriğe yazılır.
 
-| # | Ne | Düzeltme |
-|---|---|---|
-| A | C4 Level 1 diyagramı back-pressure için *"429 + Retry-After"* diyor, kod 503 dönüyor | **Kod doğru:** throttle sunucunun yetişemediği durumdur, SLI-02'ye sayılmalı (SLI-02 4xx'i hariç tutuyor; 429 seçilse kesintimizi error budget'tan gizlerdik). Diyagram etiketi 503'e çekilir |
-| B | `functional.md` FR-15 hâlâ *"Karar Adım 3'te"* diyor; karar verildi (H-02, `hld.md` §4.1) | Hücre ✅ + H-02 atfı |
-| C | **FR-15'in sahibi yok**: C4 §2'de hiçbir container taşımıyor (Hot Path FR-06/07/10/11/12/13, Operator API FR-16/17/08/09/14) | Hot Path satırına FR-15 eklenir |
-| D | Aktör tanımı *"stale asset taraması"* diyor; tarama `hld.md` §5.2 ile kaldırıldı, yerine key başına timer geldi | "taraması" → "timer'ı" |
-| E | `alert_latency_seconds` **histogram** yazılı, ama Flink reporter histogram'ı bucket değil **quantile** serisi olarak yayınlar | SLI-01'in p99'u job içinde hesaplanır, `histogram_quantile()` ile değil; `metrik-envanteri.md` §4'e satır |
+## Kalan borçlar
 
-Ayrıca karara bağlandı: SLI-01 `alert.created_at`'i istiyor ama hot path PG'nin `now()`'ını bilmiyor → alert sink `INSERT ... RETURNING created_at` ile yazar ve gecikmeyi o değerden ölçer (iki ayrı saat kullanmamanın tek ucuz yolu).
-
-## Onay bekleyen iki şey
-
-**1. Stale Asset'in Alert'i yazılamıyor (T1.3.2).** FR-11 Violation, FR-12 Alert istiyor; şema stale'i kabul etmiyor ve eşiğinin sayısı hiçbir dosyada yok:
-
-```
-alert.rule_id NOT NULL REFERENCES rule(id)                   → stale'in kuralı yok
-rule.measurement CHECK IN (temperatureC|humidityPct|speed)   → presence yok
-alert.period tstzrange (event-time)                          → stale processing-time olgusu
-alert.source_lag_sn NOT NULL                                 → stale için tanımsız
-stale eşiği                                                  → hiçbir dosyada sayı yok
-```
-
-Önerilen çözüm: `rule.measurement` CHECK'i **bir değer** genişler (`presence`), `duration_seconds` stale eşiğidir (kolon zaten iki iş yapıyor, bu üçüncüsü değil aynısı); stale Alert'in `period`'u **son görülen okumanın event_time'ı** `[last_event_time, last_event_time]` — kolon event-time kalır, `source_lag_sn` o okumadan bilinir, aynı sessizlik episodunda ikinci timer ateşlemesi aralığa düşüp yutulur; eşik **300 sn** = S-02 (1 okuma / 5 sn) × 60 kaçırılmış okuma, türetme seed yorumunda; `hld.md` §5.2'ye iki satır.
-
-**Bu bir şema değişikliği** — [`01-schema.sql`](../deploy/local/initdb/01-schema.sql) *"yeni bir ölçüm türü eklemek kontrat değişikliğidir"* diyor — ve init dosyaları yalnızca boş veri dizininde çalıştığı için `docker compose down -v` gerektirir (lokal PG verisi sıfırlanır).
-
-Alternatif: Slice 1'de stale yalnızca gauge olarak ölçülür, Alert yazılmaz → FR-11 + FR-12 kesit içinde kapanmaz, bilinçli boşluk olarak yazılır.
-
-**2. FR-15 auto-resolve T1.3.7'ye giriyor mu?** State zaten orada (streak + `fired`), resolve ters streak'tir — ~20 satır. Hayır ise kesit FR-15 için yazılı boşlukla kapanır.
-
-## T1.1'de verilen kararlar — hepsi dokümanda
-
-| Karar | Nerede yazılı |
-|---|---|
-| Asset Type → beklenen sensör tablosu (`missing_measurement`'ın dayanağı) | [`reading-contract.md`](../docs/04-design/reading-contract.md) §2.2 |
-| C4 **Level 3 yazılmıyor** (Ingest API için) — T1.3.3'te hot path için açılıyor | [`c4-model.md`](../docs/06-c4/c4-model.md) başındaki blok |
-| Batch / gRPC-MQTT / edge-broker **Faz 2** | [`out-of-scope.md`](../docs/02-requirements/out-of-scope.md) |
-| Enstrümantasyon OpenTelemetry; ad gövdesi söz, suffix exporter'ın işi | [`metrik-envanteri.md`](../docs/07-observability/metrik-envanteri.md) §1 |
-| Kod sade kalıyor; **DDD / vertical slice + CQRS refactor'u kesit kapanışında değerlendirilecek** | [`code.md`](rules/code.md) — "Kod yapısı"; kodda `Program.cs` başındaki `shortcut:` |
-
-## T1.1'den kalan borçlar
-
-1. ~~`eventTime` / `ingestTime` mikrosaniye ve offset sapması~~ → **onaylanan madde 2 ile kapanıyor** (T1.3.1'in kontrat satırı + T1.3.5'in parse testi).
-2. Back-pressure yolu (503 + `Retry-After` + `throttled_total`) kodda var, **tetiklenip görülmedi**: lokal tek broker'da producer kuyruğu dolmuyor. Gerçek sinyali Adım 7.
-3. `fleetstream_ingest_duration_seconds` histogram kovaları OTel varsayılanı (0–10.000, milisaniye için tasarlanmış) — birim saniye olduğu için tüm gözlemler `le="5"`'e düşüyor. T2.2'de açık kova listesi yazılacak; kodda `shortcut:` olarak duruyor. SLI-02 etkilenmiyor (onu `requests_total{outcome}` ölçüyor).
-4. `OpenTelemetry.Exporter.Prometheus.AspNetCore` **1.21.0-beta.1** — prerelease, OTel bu paketi hâlâ stable yapmadı.
+1. ~~`eventTime` mikrosaniye/offset sapması~~ → **kapandı** (kontrat §1.1 + JVM parse testleri).
+2. Back-pressure yolu (503 + `Retry-After` + `throttled_total`) kodda var, **tetiklenip görülmedi** — lokal tek broker'da producer kuyruğu dolmuyor. Gerçek sinyali Adım 7.
+3. `fleetstream_ingest_duration_seconds` kovaları OTel varsayılanı (tüm gözlemler `le="5"`) — T2.2'de açık kova listesi; kodda `shortcut:`. SLI-02 etkilenmiyor.
+4. `OpenTelemetry.Exporter.Prometheus.AspNetCore` **1.21.0-beta.1** — prerelease.
+5. `Reading` record'u keyBy shuffle'ında **Kryo**'ya düşüyor (`ParseFunction`'da `shortcut:`) — bedeli Adım 7'de ölçülecek. *(2026-12-04: bu bir **performans** sorusu, doğruluk sorusu değil — Kryo'nun `Instant`'ın mikrosaniyesini koruduğu ölçüldü: `EventTimeNanosTest`. `RuleState` ise Kryo'ya değil `PojoSerializer`'a düşüyor — SAP-03.)*
+6. `RulePoller` **legacy `SourceFunction` API'si** kullanıyor (Flink 2.3'te `functions.source.legacy`, deprecated ama çalışıyor) — `shortcut:` kodda. Yeni Source API'ye geçiş, API kaldırıldığında veya poll'un state tutması gerektiğinde.
+7. `fleetstream_rule_state_bytes` entry sayacı incremental: **restore'dan hemen sonra eksik okur**, yakınsar (metrik-envanteri §4'te yazılı).
+8. Keyed state'te **TTL yok**: asset id'leri sabit değilse (ör. rastgele UUID üreten bir simülatör) state sınırsız büyür. Adım 7'nin simülatör tasarımında karara bağlanacak.
 
 ## Açık konular
 
-- **Kodlama tarafının skill/agent/hook yapısı henüz konuşulmadı** — dört oturumdur açık (ör. `guard.js`'in Bash/sed açığı, test/build hook'u).
-- `/ponytail-audit` başlatıldı ama **yarıda kesildi** — hiç çıktı üretmedi. İstenirse yeniden çalıştırılır.
-- Broker disk planı SAP-01 yüzünden ~%37 eksik (B-04: ~7 TB → ~9,9 TB). Adım 7'de ölçümle karşılaştırılacak.
-- `duration_seconds` iki iş yapıyor (kural süresi + H-01 komşuluk toleransı); stale kararı onaylanırsa **üç**. İleride ayrılması gerekebilir.
-- T3.4'ün lag eşiği (H-04 bastırma) ölçümle belirlenecek, tahminle yazılmayacak.
-- Flink reporter'ın tam metrik adları T2.2'de netleşecek.
-- `assumptions.md` hiç yazılmadı; ona verilen tek atıf kaldırıldı. Yazılacak mı, karar yok.
-- B-10 (Analytics Database) bilinçli `TBD`, FR-19 netleşmesini bekliyor.
-- Kural dosyaları eksik/çelişki açısından taranmadı — kullanıldıkça düzeltilecek.
-- `deploy/k8s/` dikey kesit kapandıktan sonra; `code.md`'nin "kesit deployment manifest'i ile kapanır" kuralından bilinçli sapma, kesit kapanışında not düşülecek.
+- Hot path job **hiç submit edilmedi** — metrik adlarının reporter çıktısındaki tam hâli, state restore ve side output sink'i gerçek çalışmada görülmedi (T1.3.10). **T1.3.6 ile birlikte listeye eklenenler:** Rule Poller gerçek PG'ye hiç bağlanmadı, broadcast'in yayılması ve `compose.yaml`'a eklenen `PG_URL`/`PG_USER`/`PG_PASSWORD` (TaskManager) doğrulanmadı — bu oturumda **Docker daemon kapalıydı**, `compose config` dışında hiçbir şey çalıştırılamadı.
+- Checkpoint açık ama **checkpoint dizini yapılandırılmadı** → state restart'ta kalıcı değil (T1.3.10).
+- Kodlama tarafının skill/agent/hook yapısı hâlâ konuşulmadı (ör. `guard.js`'in Bash/sed açığı, test/build hook'u).
+- Kod yapısı: DDD / vertical slice + CQRS refactor'u **kesit kapanışının gündem maddesi** (`code.md` — "Kod yapısı").
+- `code.md` "üç modül" diyor, bugün iki modül var — `late-path` T1.3.9'da doğacak (gerekçe parent `pom.xml`'de).
+- Broker disk planı SAP-01 yüzünden ~%37 eksik (B-04: ~7 TB → ~9,9 TB); Adım 7'de ölçümle karşılaştırılacak.
+- `duration_seconds` üç iş yapıyor (kural süresi + H-01 toleransı + stale eşiği) — ileride ayrılması gerekebilir.
+- T3.4'ün lag eşiği ve Flink reporter'ın tam metrik adları ölçümle/T2.2'de netleşecek.
+- `assumptions.md` hiç yazılmadı; yazılıp yazılmayacağına karar verilmedi. B-10 (Analytics DB) bilinçli `TBD`.
+- `deploy/k8s/` kesit kapandıktan sonra; `code.md`'nin "kesit deployment manifest'i ile kapanır" kuralından bilinçli sapma, kesit kapanışında not düşülecek.

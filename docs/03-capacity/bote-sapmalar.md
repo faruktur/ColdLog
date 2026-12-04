@@ -98,3 +98,51 @@ ADR-0003'ün kararı state'in **mertebesine** değil **şekline** dayanıyordu: 
 ### Ölçüm notu
 
 **Türetilmiş** sayı. Gerçek state boyutu Adım 7'de `flink_state_size` ve `fleetstream_rule_state_bytes` ile ölçülecek (H-06 satırı) ve bu kayda üçüncü bir değer olarak eklenecek.
+
+---
+
+## SAP-03 — Kural state entry'si: 16 B → 54 B (×3,4)
+
+| | |
+|---|---|
+| **Tür** | Varsayım |
+| **BOTE'nin değeri** | kural başına **16 B** → `100K × 7 × 16 B ≈ 11,2 MB` — [`bote-model.md`](bote-model.md) §2.4 (model b) |
+| **Bugünkü değer** | entry başına **54 B** → worst case `100K × 7 × 54 B ≈ 37,8 MB` |
+| **Sapma** | **×3,375** (+%238) — kural state kaleminde; toplam hot path state'te ×2,1 |
+| **İlişkili maddeler** | **B-02** (kural state), **H-06** (iki state türü tek yerde), **ADR-0003** (state'in şekil analizi) |
+| **Etkilenen BOTE bölümleri** | §2.4 state boyutu |
+| **Kararı değiştiriyor mu** | **Hayır** — mertebe korunuyor, state hâlâ bellekte |
+| **Tarih** | 2026-12-04 (T1.3.6) |
+
+### Nasıl ölçüldü
+
+Tahmin değil **ölçüm**: streak entry'si, state'in gerçekten kullandığı serializer'la serialize edilip baytı sayıldı (`AssetStateProcessor.measureEntryBytes()`, testi `AssetStateProcessorTest.streakEntryBoyutu_olculdu`). Ölçülen şey **serialized veri baytı** — backend'in (heap / RocksDB) kayıt başına ek yükü değil; BOTE'nin 16 B'ı da aynı eksende bir sayıydı, karşılaştırma bu yüzden anlamlı.
+
+| Parça | Bayt | Ne |
+|---|---|---|
+| Anahtar | **37 B** | Kural id'si `String` olarak (36 karakter UUID + uzunluk baytı) |
+| Değer | **17 B** | `RuleState` — `PojoSerializer` (Kryo değil): `Instant` (8 + 4 B) + null bayrakları + `boolean` |
+| **Entry** | **54 B** | |
+
+### Sebep
+
+BOTE'nin 16 B'ı **veriyi** saydı: bir zaman damgası + bir bayrak. Ölçülen 54 B'ın **%69'u anahtar** — kural state'i `MapState<ruleId, RuleState>` olarak tutulduğu için her entry kendi anahtarını da taşıyor. Yani sapmanın kaynağı kural mantığı değil, state'in şekli: *"kural başına bir streak"* cümlesi Adım 2'de bir veri boyutu olarak okunmuştu, implementasyonda bir **map entry'si** oldu.
+
+İki yönlü bir not: aynı entry'nin değeri (17 B) BOTE'nin 16 B tahminine **neredeyse birebir** oturuyor. Yanlış çıkan şey varsayımın kendisi değil, kapsamı.
+
+### Aşağı akış
+
+```
+kural state      11,2 MB → 37,8 MB   (worst case, ×3,375)
+toplam state     26,6 MB → 53,2 MB   (SAP-02'nin 26,6 MB'ı üzerinden; ×2,1)
+                 → ADR-0003 AÇILMIYOR: kararı state'in mertebesine değil şekline
+                   dayanıyordu (46× = 1,2 GB hâlâ bellekte; 115× şekil değişikliği
+                   bellekten çıkarıyor). ×2,1 birinci kategorinin içinde.
+                 → B-02'nin kural modeli (eşik + sürekli süre) etkilenmiyor.
+```
+
+**37,8 MB bir worst case'dir, beklenen değer değil:** IDLE state yazılmıyor, siliniyor (T1.3.6 kararı) — yani entry yalnızca streak'i *canlı* olan (asset, kural) çifti için var. 37,8 MB'a ancak 100.000 Asset'in tamamı yedi kuralın tamamında aynı anda streak içindeyken ulaşılır. Beklenen değer Adım 7'de `fleetstream_rule_state_bytes` ile ölçülecek ve bu kayda üçüncü bir değer olarak eklenecek.
+
+### Küçültülebilir ama küçültülmedi
+
+Anahtarı 16 bayt ikili UUID olarak tutmak entry'yi 54 B → ~21 B'a indirirdi (−%61). Yapılmadı: 37,8 MB worst case hiçbir sınıra yakın değil ve okunabilirliği bedelsiz kaybetmek gerekmiyor. Sayı bir sınırı zorlarsa (Adım 7 ölçümü) bu satır tekrar açılır.

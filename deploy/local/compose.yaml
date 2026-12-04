@@ -116,6 +116,11 @@ services:
     depends_on:
       - flink-jobmanager
     environment:
+      # Kural poll'u (FR-09) PG'yi TaskManager'dan okur: kimlik bilgisi job graph'ında
+      # taşınmıyor, yalnızca source'un çalıştığı yerde env olarak duruyor.
+      PG_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      PG_USER: ${POSTGRES_USER}
+      PG_PASSWORD: ${POSTGRES_PASSWORD}
       FLINK_PROPERTIES: |
         jobmanager.rpc.address: flink-jobmanager
         taskmanager.numberOfTaskSlots: 2

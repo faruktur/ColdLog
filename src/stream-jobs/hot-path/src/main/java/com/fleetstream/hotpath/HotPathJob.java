@@ -1,6 +1,8 @@
 package com.fleetstream.hotpath;
 
 import com.fleetstream.rules.Reading;
+import com.fleetstream.rules.Rule;
+import com.fleetstream.rules.Signal;
 import org.apache.flink.api.common.eventtime.WatermarkStrategy;
 import org.apache.flink.api.common.serialization.SimpleStringSchema;
 import org.apache.flink.connector.base.DeliveryGuarantee;
@@ -9,14 +11,16 @@ import org.apache.flink.connector.kafka.sink.KafkaSink;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
 import org.apache.flink.core.execution.CheckpointingMode;
+import org.apache.flink.streaming.api.datastream.BroadcastStream;
 import org.apache.flink.streaming.api.datastream.DataStream;
 import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 
 /**
- * Hot path job (C4 §7, ADR-0003). Slice 1 / T1.3.5 kapsamı: Kafka source → parse →
- * keyed state → H-13 ayrımı → side output. Kural değerlendirmesi (T1.3.6), Alert sink
- * (T1.3.7) ve stale timer (T1.3.8) aynı processor'a sırası gelince eklenecek.
+ * Hot path job (C4 §7, ADR-0003). Slice 1 / T1.3.6 kapsamı: Kafka source → parse →
+ * keyed state → H-13 ayrımı → kural değerlendirmesi → sinyal; sıra dışı okuma side
+ * output'tan Kafka'ya. Alert sink (T1.3.7) ve stale timer (T1.3.8) aynı processor'a
+ * sırası gelince eklenecek.
  *
  * <p>Watermark YOK ve bu bilinçli: event-time pencere veya event-time timer kullanılmıyor
  * (H-03 reorder buffer'ı yasaklıyor, §5.2 stale timer'ı processing-time istiyor).
@@ -61,14 +65,26 @@ public final class HotPathJob {
         SingleOutputStreamOperator<Reading> readings = raw
                 .process(new ParseFunction()).name("parse").uid("parse");
 
-        SingleOutputStreamOperator<Reading> ordered = readings
+        // Tek source, paralellik 1: kurallar broadcast state olarak akar (C4-06 / H-14).
+        BroadcastStream<Rule> rules = env
+                .addSource(new RulePoller(), "rule-poller")
+                .setParallelism(1)
+                .uid("rule-poller")
+                .broadcast(RulePoller.RULES);
+
+        SingleOutputStreamOperator<Signal> signals = readings
                 .keyBy(r -> r.tenantId() + ":" + r.assetId())   // B-04: Kafka key'inin aynısı
+                .connect(rules)
                 .process(new AssetStateProcessor()).name("asset-state").uid("asset-state");
 
-        ordered.getSideOutput(AssetStateProcessor.OUT_OF_ORDER)
+        signals.getSideOutput(AssetStateProcessor.OUT_OF_ORDER)
                 .sinkTo(outOfOrderSink(bootstrap)).name("outoforder-sink").uid("outoforder-sink");
 
-        // ordered'ın ana çıkışının tüketicisi T1.3.6'da (kural değerlendirmesi) bağlanır.
+        // shortcut: sinyalin tüketicisi henüz yok — Alert Sink T1.3.7'de bağlanacak; o ana
+        // kadar sinyal TaskManager log'una yazılıyor. Sinyal okuma başına değil, nadir
+        // (B-09: ~2.500/gün), yani "hot path'te okuma başına log yasak" ihlal edilmiyor.
+        signals.print().name("signal-print").uid("signal-print");
+
         env.execute("fleetstream-hot-path");
     }
 
