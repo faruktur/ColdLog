@@ -15,6 +15,7 @@
        (T1.3.5 / T1.3.9) - bugün boş bir JAR üreten modül yazılmaz. -->
   <modules>
     <module>rules-core</module>
+    <module>hot-path</module>
   </modules>
 
   <properties>
@@ -23,7 +24,10 @@
     <maven.compiler.release>17</maven.compiler.release>
     <!-- Flink sürümü deploy/local/.env ile aynı olmak zorunda (FLINK_VERSION=2.3.0-java17) -->
     <flink.version>2.3.0</flink.version>
+    <kafka.connector.version>5.1.0-2.3</kafka.connector.version>
+    <jackson.version>2.18.2</jackson.version>
     <junit.version>5.11.4</junit.version>
+    <shade.version>3.6.0</shade.version>
     <surefire.version>3.5.2</surefire.version>
   </properties>
 

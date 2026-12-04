@@ -4,6 +4,8 @@ Komutlar [`.claude/stack.md`](../../.claude/stack.md) içinde. Bu dosya **lokal 
 
 Lokal ölçek bir kapasite kararı değil, kodlama kolaylığıdır: S-01'in 100.000 Asset'i ve S-03'ün 20.000 event/sn'si burada üretilmez. Gerçek ölçek Adım 7'nin işi.
 
+**Log, metrik, uçtan uca akış ve debug için:** [`RUNBOOK.md`](RUNBOOK.md).
+
 ## Üretimden sapmalar
 
 | # | Lokal | Üretim kararı | Neyi test edilemez kılıyor |
@@ -21,4 +23,5 @@ Lokal ölçek bir kapasite kararı değil, kodlama kolaylığıdır: S-01'in 100
   **2026-12-03 (T1.3.2) şema değişti** — `rule.measurement` CHECK'ine `presence` eklendi, `comparison`/`threshold` nullable oldu, `rule_presence_shape` kısıtı ve üç stale kuralı doğdu (HLD §5.2). Elinde eski volume varsa bir kez `docker compose down -v` atılmalı.
 - **Sürümler** [`.env`](.env) içinde ve 2026-12-01'de **tümü teyit edildi** — dokuz servis bu tag'lerle ayakta kalktı.
 - **Servisler henüz yok.** Bu compose altyapıyı kaldırır; `ingest-api`, `operator-api`, `canary` ve Flink job'ları Katman 1–2'de eklenecek. Prometheus o hedefleri şimdiden tanıyor, bu yüzden `fleetstream` job'u DOWN görünür — beklenen durum.
+- **Checkpoint aralığı 10 sn (varsayım):** hot path job'da sabit, gerekçesi `HotPathJob.java`'nın başındaki yorumda. Üretim değeri **Adım 7'nin restore ölçümüne** bırakıldı — kesinti sonrası yeniden işlenecek iş miktarı L-01'in 5 sn'lik bütçesiyle birlikte ölçülecek. Checkpoint modu `AT_LEAST_ONCE`: D-02 zaten at-least-once, idempotency H-01'in exclusion constraint'inde.
 - **`deploy/k8s/` henüz yok:** dikey kesit kapandıktan sonra yazılacak. Bu, `code.md`'nin *"kesit deployment manifest'i ile kapanır"* kuralından bilinçli bir sapmadır ve kesit kapanışında not düşülecek.

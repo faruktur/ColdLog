@@ -35,6 +35,7 @@ Elenenler: **PyFlink** — üçüncü bir dil getirir. **Flink SQL** — H-04'ü
 | BOTE kapasite hesabı | Python script | [`docs/03-capacity/bote.py`](../docs/03-capacity/bote.py) — sayı değişince script çalıştırılır, sonuç elle düzeltilmez |
 | Diyagram | Mermaid (doküman içi) | [`docs/06-c4/c4-model.md`](../docs/06-c4/c4-model.md) |
 | Versiyon kontrolü | git, `master` dalı | — |
+| Lokal log/metrik/debug | `deploy/local/RUNBOOK.md` | ortam ayakta ne nerede, uçtan uca akış, breakpoint ayarları |
 
 ## Build / test / run
 
