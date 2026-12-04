@@ -4,7 +4,6 @@ import com.fleetstream.rules.Comparison;
 import com.fleetstream.rules.Measurement;
 import com.fleetstream.rules.Rule;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.Duration;
@@ -85,7 +84,7 @@ final class RulePoller extends RichSourceFunction<Rule> {
     private void poll(SourceContext<Rule> ctx) {
         try {
             if (connection == null || connection.isClosed()) {
-                connection = connect();
+                connection = Pg.connect();
             }
             List<Rule> rules = new ArrayList<>();
             long maxVersion = -1;
@@ -108,22 +107,6 @@ final class RulePoller extends RichSourceFunction<Rule> {
             LOG.warn("kural yoklaması başarısız, son bilinen kurallar korunuyor", e);
             closeQuietly();
         }
-    }
-
-    private static Connection connect() throws Exception {
-        String url = System.getenv().getOrDefault("PG_URL", "jdbc:postgresql://postgres:5432/fleetstream");
-        // Kimlik bilgisi kodda varsayılan değere sahip DEĞİL ve job graph'ında taşınmıyor:
-        // env yalnızca TaskManager'da okunur (deploy/local/compose.yaml).
-        String user = required("PG_USER");
-        return DriverManager.getConnection(url, user, required("PG_PASSWORD"));
-    }
-
-    private static String required(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalStateException(name + " ortam değişkeni tanımlı değil");
-        }
-        return value;
     }
 
     /** Şemadaki rule satırı → {@link Rule}. Biçim kısıtını record'un kendisi zorluyor. */

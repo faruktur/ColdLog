@@ -17,9 +17,9 @@ import org.apache.flink.streaming.api.datastream.SingleOutputStreamOperator;
 import org.apache.flink.streaming.api.environment.StreamExecutionEnvironment;
 
 /**
- * Hot path job (C4 §7, ADR-0003). Slice 1 / T1.3.6 kapsamı: Kafka source → parse →
- * keyed state → H-13 ayrımı → kural değerlendirmesi → sinyal; sıra dışı okuma side
- * output'tan Kafka'ya. Alert sink (T1.3.7) ve stale timer (T1.3.8) aynı processor'a
+ * Hot path job (C4 §7, ADR-0003). Slice 1 / T1.3.7 kapsamı: Kafka source → parse →
+ * keyed state → H-13 ayrımı → kural değerlendirmesi → Alert sink; sıra dışı okuma side
+ * output'tan Kafka'ya. Stale timer (T1.3.8) ve Redis projeksiyonu (H-07) aynı processor'a
  * sırası gelince eklenecek.
  *
  * <p>Watermark YOK ve bu bilinçli: event-time pencere veya event-time timer kullanılmıyor
@@ -80,10 +80,8 @@ public final class HotPathJob {
         signals.getSideOutput(AssetStateProcessor.OUT_OF_ORDER)
                 .sinkTo(outOfOrderSink(bootstrap)).name("outoforder-sink").uid("outoforder-sink");
 
-        // shortcut: sinyalin tüketicisi henüz yok — Alert Sink T1.3.7'de bağlanacak; o ana
-        // kadar sinyal TaskManager log'una yazılıyor. Sinyal okuma başına değil, nadir
-        // (B-09: ~2.500/gün), yani "hot path'te okuma başına log yasak" ihlal edilmiyor.
-        signals.print().name("signal-print").uid("signal-print");
+        // H-01 / FR-15'in yazıldığı yer; SLI-01'i de bu sink yayınlar (C4 §7.2).
+        signals.addSink(new AlertSink()).name("alert-sink").uid("alert-sink");
 
         env.execute("fleetstream-hot-path");
     }
