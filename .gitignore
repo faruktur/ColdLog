@@ -6,3 +6,4 @@ obj/
 
 # JVM build çıktıları (core.md — kural 9)
 target/
+.vs/

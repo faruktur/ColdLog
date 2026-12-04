@@ -25,10 +25,17 @@ builder.Services.AddOpenTelemetry()
     .ConfigureResource(r => r.AddService("ingest-api"))
     .WithMetrics(m => m.AddMeter(IngestMetrics.MeterName).AddPrometheusExporter());
 
+
 builder.Services.AddSingleton<ReadingProducer>();
-
+builder.Services.AddOpenApi();
 var app = builder.Build();
+app.MapOpenApi();
 
+// 3. Swagger UI'ı yerleşik OpenAPI uç noktasına bağlayın
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/openapi/v1.json", "v1");
+});
 // Prometheus hedefi: deploy/local/prometheus/prometheus.yml -> ingest-api:8080/metrics
 app.MapPrometheusScrapingEndpoint();
 
@@ -104,6 +111,7 @@ app.MapPost("/readings", async (HttpRequest http, ReadingProducer producer, Canc
     IngestMetrics.Duration.Record(Stopwatch.GetElapsedTime(started).TotalSeconds);
     IngestMetrics.Requests.Add(1, IngestMetrics.Tag("outcome", outcome));
     return result;
-});
+})
+    .WithName("Readings");
 
 app.Run();

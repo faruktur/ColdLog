@@ -5,6 +5,7 @@ Bu dosya **karar tutmaz**, elini çabuk tutmanı sağlar. Build/test komutları 
 Metrik adlarının kaynağı: [`docs/07-observability/metrik-envanteri.md`](../../docs/07-observability/metrik-envanteri.md).
 
 **İki not, ikisi de zaman kaybı önler:**
+
 - Komutlar **Git Bash** içindir. PowerShell 5.1'de `curl`, `Invoke-WebRequest`'in alias'ıdır ve `-s` gibi
   bayrakları anlamaz — PowerShell'de kalacaksan `curl.exe` yaz.
 - `docker compose` komutları `deploy/local/` dizininden çalışır.
@@ -17,16 +18,16 @@ henüz çalıştırılmadı** — ⚠️ ile işaretli; ilk denemede düzeltilir
 
 ## 0. Haritada ne nerede
 
-| Ne | Adres (host'tan) | Not |
-|---|---|---|
-| Flink UI | http://localhost:8081 | job, operator zinciri, checkpoint, back-pressure |
-| Flink metrikleri (JobManager) | http://localhost:9249 | **bizim counter'lar burada değil**, TaskManager'da |
-| Prometheus | http://localhost:9090 | TM dahil her hedefi o scrape ediyor — metrik okumanın kısa yolu |
-| Grafana | http://localhost:3000 | giriş yok (lokal) |
-| Kafka | `localhost:29092` | container içinden `kafka:9092` |
-| PostgreSQL | `localhost:5432` | `fleetstream` / `fleetstream` / db `fleetstream` |
-| Redis | `localhost:6379` | projeksiyon (T1.3 sonrası dolacak) |
-| Ingest API | http://localhost:8080 | host'ta `dotnet run` ile; `/health`, `/metrics`, `POST /readings` |
+| Ne                            | Adres (host'tan)      | Not                                                                       |
+| ----------------------------- | --------------------- | ------------------------------------------------------------------------- |
+| Flink UI                      | http://localhost:8081 | job, operator zinciri, checkpoint, back-pressure                          |
+| Flink metrikleri (JobManager) | http://localhost:9249 | **bizim counter'lar burada değil**, TaskManager'da                 |
+| Prometheus                    | http://localhost:9090 | TM dahil her hedefi o scrape ediyor — metrik okumanın kısa yolu        |
+| Grafana                       | http://localhost:3000 | giriş yok (lokal)                                                        |
+| Kafka                         | `localhost:29092`   | container içinden `kafka:9092`                                         |
+| PostgreSQL                    | `localhost:5432`    | `fleetstream` / `fleetstream` / db `fleetstream`                    |
+| Redis                         | `localhost:6379`    | projeksiyon (T1.3 sonrası dolacak)                                       |
+| Ingest API                    | http://localhost:8080 | host'ta `dotnet run` ile; `/health`, `/metrics`, `POST /readings` |
 
 ```bash
 docker compose up -d                                    # ortamı kaldır
@@ -114,11 +115,11 @@ docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh \
 EOF
 ```
 
-| Satır | Beklenen |
-|---|---|
-| 1 | NORMAL — state kurulur, ana çıkışa geçer (tüketicisi T1.3.6'da bağlanacak) |
-| 2 | **DUPLICATE** — `fleetstream_duplicate_total` 1 artar, `.outoforder`'a **yazılmaz** |
-| 3 | **SIRA DIŞI** — `fleetstream_outoforder_total{reason="older_event_time"}` 1 artar + `.outoforder`'a bir kayıt |
+| Satır | Beklenen                                                                                                                   |
+| ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 1      | NORMAL — state kurulur, ana çıkışa geçer (tüketicisi T1.3.6'da bağlanacak)                                         |
+| 2      | **DUPLICATE** — `fleetstream_duplicate_total` 1 artar, `.outoforder`'a **yazılmaz**                      |
+| 3      | **SIRA DIŞI** — `fleetstream_outoforder_total{reason="older_event_time"}` 1 artar + `.outoforder`'a bir kayıt |
 
 ```bash
 docker compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
@@ -220,11 +221,11 @@ Trace'in gerçekten gerekip gerekmediği ve bedeli (`eventId`'yi log'a basmak m�
 
 ## 6. Sık takılmalar
 
-| Belirti | Sebep |
-|---|---|
-| Prometheus'ta `fleetstream` hedefi **DOWN** | Beklenen: ingest host'ta çalışıyor, container ağında `ingest-api` adı yok. T1.6'da kapanır |
-| Metrik `/metrics`'te hiç yok | Counter yalnızca **ilk artıştan sonra** görünür (ör. `throttled_total` tetiklenmeden yok) |
-| Şema değişikliği uygulanmıyor | `initdb/*.sql` yalnızca boş veri dizininde çalışır → `docker compose down -v` |
-| Eski Kafka kaydı kayboldu | Lokal retention **2 saat** (README — sapma 2) |
-| Job ayakta ama `alert` tablosu boş | Beklenen: kural değerlendirmesi T1.3.6, Alert sink T1.3.7 |
-| `NoClassDefFoundError: StreamExecutionEnvironment` | IDE run config'de `provided` scope dahil edilmemiş (§4a) |
+| Belirti                                              | Sebep                                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Prometheus'ta `fleetstream` hedefi **DOWN**  | Beklenen: ingest host'ta çalışıyor, container ağında `ingest-api` adı yok. T1.6'da kapanır     |
+| Metrik `/metrics`'te hiç yok                      | Counter yalnızca **ilk artıştan sonra** görünür (ör. `throttled_total` tetiklenmeden yok) |
+| Şema değişikliği uygulanmıyor                   | `initdb/*.sql` yalnızca boş veri dizininde çalışır → `docker compose down -v`                 |
+| Eski Kafka kaydı kayboldu                           | Lokal retention **2 saat** (README — sapma 2)                                                     |
+| Job ayakta ama `alert` tablosu boş                | Beklenen: kural değerlendirmesi T1.3.6, Alert sink T1.3.7                                               |
+| `NoClassDefFoundError: StreamExecutionEnvironment` | IDE run config'de `provided` scope dahil edilmemiş (§4a)                                             |
