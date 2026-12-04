@@ -22,6 +22,14 @@ Projenin çalışma kuralları — hipotez/karar ayrımı, her kararın bir ADR 
 - Yeni klasör veya doküman eklendiğinde `docs/README.md` klasör düzeni tablosuna, gerekiyorsa `CLAUDE.md` bağlam gruplarına satırı eklenir.
 - İlk kez kullanılan terim [`glossary.md`](../../docs/01-project-info/glossary.md)'ye girer.
 
+## Devir notu ve backlog
+
+Devir notunda **bir oturumdan uzun yaşayan hiçbir şey durmaz.** Kapanmamış borç, karara bağlanmamış konu, ertelenmiş iş ve "bu neden hâlâ açık" cevapları [`docs/backlog/`](../../docs/backlog/README.md) altında, konusuna göre tek dosyada yaşar; devir notunda yerlerine tek satır kalır (kaç madde, karar bekleyen kaç tanesi).
+
+Kapanmış task'ların listesi de devir notunda birikmez: onu versiyon geçmişi ve dokümanların revizyon satırları taşır. Bir oturum kapanırken devir notu **üzerine yazılır**, altına eklenmez.
+
+Backlog maddesi kapandığında silinmez: başlığına `✅` ve kapatan task yazılır. Backlog bir mimari karar listesi değildir — `karar-haritasi.md`'ye satır açmaz; bir madde karara dönüşürse o karar kendi ADR'sini alır.
+
 ## Ölçüm boşlukları
 
 SLO'su olmayan bir yol veya metriği olmayan bir karar varsa, bu **bilinçli boşluk olarak yazılır** (`*(SLO yok — bilinçli boşluk)*`). Gizlenmiş boşluk, açıkça yazılmış boşluktan pahalıdır.

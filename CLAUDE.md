@@ -23,6 +23,7 @@ Bir konuya dokunuyorsan, o satırdaki dosyaların **tamamı** okunur. Tek dosyay
 | Teknoloji seçimi, araç | [`.claude/stack.md`](.claude/stack.md) · ilgili ADR |
 | Kod (Slice 1) | [`04-design/hld.md`](docs/04-design/hld.md) · [`04-design/reading-contract.md`](docs/04-design/reading-contract.md) · ADR-0003 · ADR-0004 · ADR-0005 · [`.claude/rules/code.md`](.claude/rules/code.md) |
 | Load test, doğrulama | [`05-adr/karar-haritasi.md`](docs/05-adr/karar-haritasi.md) (son iki kolon) · [`03-capacity/bote-model.md`](docs/03-capacity/bote-model.md) |
+| Borç, ertelenmiş iş, "bu neden hâlâ açık" | [`docs/backlog/README.md`](docs/backlog/README.md) · konusuna göre tek dosya (observability / runtime / kod-ve-model / surec) |
 
 ## Kural dosyaları
 

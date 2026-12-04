@@ -16,6 +16,7 @@ Klasörler peşin açılmaz, sırası gelince açılır.
 | `06-c4/` | C4 diyagramları (Level 1 Context + Level 2 Container + Level 3 Component — hot path) | Yazıldı (Adım 5) · **Level 3 eklenmiyor kararı (2026-12-01, T1.1)** — `code.md` kuralından bilinçli sapma (**Level 3 T1.3.3'te hot path için açılıyor**) · **T1.3.1 sonrası revize (2026-12-03):** Level 1 ack etiketi 503, Hot Path'e FR-15 · **Level 3 (hot path component) eklendi (2026-12-03, T1.3.3)** — "Level 3 yazılmıyor" kararı yalnızca Ingest API için geçerli kaldı |
 | `07-observability/` | Metrik envanteri — hangi deployable hangi metriği yayınlıyor | Yazıldı (Adım 6 / T0.4) · OpenTelemetry ad sapması notu (2026-12-01, T1.1) · **T1.3.1 sonrası revize (2026-12-03):** ad kuralı genelleştirildi, SLI-01 p99'u job içinde · **T1.3.7 sonrası revize (2026-12-04):** SLI-01 serisi gauge olarak yayınlanıyor, yutulan geç ihlal bilinçli boşluk |
 | `08-validation/` | Load test planı, BOTE tahmini vs ölçülen sonuç | Adım 7 |
+| `backlog/` | Kapatılmamış teknik borç, karara bağlanmamış konu, ertelenmiş iş, numaralı işlerin tarifi | **Açıldı (2026-12-04)** — devir notu 20 maddeye ulaşınca oradan taşındı; numarasız, çünkü bir zincir halkası değil |
 
 ## Çalışma kuralları
 
